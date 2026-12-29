@@ -205,11 +205,16 @@
         </div>
 
         <div class="flex items-center gap-2 shrink-0">
-          <select id="sortSelect" onchange="renderAll()" class="px-2.5 py-2 rounded-lg text-xs font-medium min-w-[140px]">
+          <select id="sortSelect" onchange="state.visibleCount=state.pageSize;renderAll()" class="px-2.5 py-2 rounded-lg text-xs font-medium min-w-[165px]">
             <option value="newest">Sort: Newest First</option>
             <option value="oldest">Sort: Oldest First</option>
-            <option value="screen-desc">Screen: Largest</option>
-            <option value="screen-asc">Screen: Smallest</option>
+            <option value="screen-desc">Size: Screen (Large → Small)</option>
+            <option value="screen-asc">Size: Screen (Small → Large)</option>
+            <option value="height-desc">Size: Height mm (Tall → Short)</option>
+            <option value="height-asc">Size: Height mm (Short → Tall)</option>
+            <option value="width-desc">Size: Width mm (Wide → Narrow)</option>
+            <option value="width-asc">Size: Width mm (Narrow → Wide)</option>
+            <option value="thick-asc">Size: Thickness (Thin → Thick)</option>
             <option value="name-asc">Name: A → Z</option>
             <option value="photos">Most Shop Photos</option>
           </select>
@@ -222,11 +227,42 @@
       <!-- Brand Bar -->
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div id="brandTabs" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5"></div>
-        <div id="yearRangeQuick" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar text-xs">
-          <label class="text-[var(--muted-foreground)] whitespace-nowrap">Year:</label>
-          <select id="yearMin" onchange="renderAll()" class="px-2 py-1 rounded-md text-xs"></select>
+        <div id="yearRangeQuick" class="flex flex-wrap items-center gap-1.5 text-xs">
+          <label class="text-[var(--muted-foreground)] whitespace-nowrap">Size:</label>
+          <select id="sizeFilter" onchange="state.visibleCount=state.pageSize;renderAll()" class="px-2 py-1 rounded-md text-xs">
+            <option value="all">All Sizes</option>
+            <option value="has-mm">Has Exact mm (H×W)</option>
+            <optgroup label="Screen Size Ranges">
+              <option value="r:0-5.49">Small (&lt; 5.5")</option>
+              <option value="r:5.5-6.09">Compact (5.5" – 6.09")</option>
+              <option value="r:6.1-6.44">Medium (6.1" – 6.44")</option>
+              <option value="r:6.45-6.64">Standard (6.45" – 6.64")</option>
+              <option value="r:6.65-6.75">Large (6.65" – 6.75")</option>
+              <option value="r:6.76-6.85">XL (6.76" – 6.85")</option>
+              <option value="r:6.86-9">Max (6.86"+)</option>
+            </optgroup>
+            <optgroup label="Exact Popular Screen Sizes">
+              <option value="e:6.10">Exact 6.1"</option>
+              <option value="e:6.30">Exact 6.3"</option>
+              <option value="e:6.43">Exact 6.43"</option>
+              <option value="e:6.50">Exact 6.5"</option>
+              <option value="e:6.60">Exact 6.6"</option>
+              <option value="e:6.67">Exact 6.67"</option>
+              <option value="e:6.70">Exact 6.7"</option>
+              <option value="e:6.72">Exact 6.72"</option>
+              <option value="e:6.74">Exact 6.74"</option>
+              <option value="e:6.78">Exact 6.78"</option>
+              <option value="e:6.79">Exact 6.79"</option>
+              <option value="e:6.80">Exact 6.8"</option>
+              <option value="e:6.83">Exact 6.83"</option>
+              <option value="e:6.88">Exact 6.88"</option>
+              <option value="e:6.90">Exact 6.9"</option>
+            </optgroup>
+          </select>
+          <label class="text-[var(--muted-foreground)] whitespace-nowrap ml-1">Year:</label>
+          <select id="yearMin" onchange="state.visibleCount=state.pageSize;renderAll()" class="px-2 py-1 rounded-md text-xs"></select>
           <span class="text-[var(--muted-foreground)]">–</span>
-          <select id="yearMax" onchange="renderAll()" class="px-2 py-1 rounded-md text-xs"></select>
+          <select id="yearMax" onchange="state.visibleCount=state.pageSize;renderAll()" class="px-2 py-1 rounded-md text-xs"></select>
         </div>
       </div>
 
@@ -1478,10 +1514,13 @@ function resetVisualFilters() {
 
 function resetAll() {
   document.getElementById('searchInput').value = '';
-  document.getElementById('yearMin').value = '2018';
+  document.getElementById('yearMin').value = '0';
   document.getElementById('yearMax').value = '2026';
+  const sf = document.getElementById('sizeFilter');
+  if (sf) sf.value = 'all';
   state.brand = 'All';
   state.series = 'All';
+  state.visibleCount = state.pageSize;
   resetVisualFilters();
 }
 
@@ -1635,10 +1674,23 @@ function getFilteredPhones() {
   badge.textContent = activeFilters.length;
   badge.classList.toggle('hidden', activeFilters.length === 0);
 
+  const sizeVal = (document.getElementById('sizeFilter')?.value) || 'all';
   let list = phones.filter(p => {
     if (state.brand !== 'All' && p.brand !== state.brand) return false;
     if (state.series !== 'All' && (p.series || 'Other') !== state.series) return false;
     if (p.year > 0 && (p.year < effMin || p.year > yMax)) return false;
+
+    if (sizeVal === 'has-mm') {
+      if (!(p.h && p.w)) return false;
+    } else if (sizeVal.startsWith('r:')) {
+      if (!p.screen) return false;
+      const [lo, hi] = sizeVal.slice(2).split('-').map(Number);
+      if (p.screen < lo || p.screen > hi) return false;
+    } else if (sizeVal.startsWith('e:')) {
+      if (!p.screen) return false;
+      const target = Number(sizeVal.slice(2));
+      if (Math.abs(p.screen - target) > 0.025) return false;
+    }
 
     if (q) {
       const hay = `${p.brand} ${p.name} ${p.series} ${p.year} ${p.net} ${p.screen} ${p.chipset} ${p.display} ${p.camSpec} ${p.twins} ${p.usb} ${userNotes[p.id] || ''}`.toLowerCase();
@@ -1656,11 +1708,24 @@ function getFilteredPhones() {
   });
 
   const sort = document.getElementById('sortSelect').value;
+  const cmpNum = (av, bv, desc) => {
+    const aOk = av !== null && av !== undefined && av > 0;
+    const bOk = bv !== null && bv !== undefined && bv > 0;
+    if (aOk && !bOk) return -1;
+    if (!aOk && bOk) return 1;
+    if (!aOk && !bOk) return 0;
+    return desc ? bv - av : av - bv;
+  };
   list.sort((a, b) => {
     if (sort === 'newest') return b.year - a.year || a.name.localeCompare(b.name);
-    if (sort === 'oldest') return a.year - b.year || a.name.localeCompare(b.name);
-    if (sort === 'screen-desc') return (b.screen || 0) - (a.screen || 0) || b.year - a.year;
-    if (sort === 'screen-asc') return (a.screen || 99) - (b.screen || 99) || b.year - a.year;
+    if (sort === 'oldest') return cmpNum(a.year, b.year, false) || a.name.localeCompare(b.name);
+    if (sort === 'screen-desc') return cmpNum(a.screen, b.screen, true) || b.year - a.year;
+    if (sort === 'screen-asc') return cmpNum(a.screen, b.screen, false) || b.year - a.year;
+    if (sort === 'height-desc') return cmpNum(a.h, b.h, true) || b.year - a.year;
+    if (sort === 'height-asc') return cmpNum(a.h, b.h, false) || b.year - a.year;
+    if (sort === 'width-desc') return cmpNum(a.w, b.w, true) || b.year - a.year;
+    if (sort === 'width-asc') return cmpNum(a.w, b.w, false) || b.year - a.year;
+    if (sort === 'thick-asc') return cmpNum(a.t, b.t, false) || b.year - a.year;
     if (sort === 'photos') return (photoCountMap[b.id] || 0) - (photoCountMap[a.id] || 0) || b.year - a.year;
     return a.name.localeCompare(b.name);
   });

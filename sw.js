@@ -1,4 +1,4 @@
-const CACHE_NAME = 'phoneid-workbench-v2';
+const CACHE_NAME = 'phoneid-workbench-v3';
 const ASSETS = ['./', './index.html', './manifest.json', './icon.svg', './data/catalog.json'];
 
 self.addEventListener('install', (e) => {

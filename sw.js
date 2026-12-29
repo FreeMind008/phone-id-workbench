@@ -1,5 +1,5 @@
-const CACHE_NAME = 'phoneid-workbench-v1';
-const ASSETS = ['./', './index.html', './manifest.json', './icon.svg'];
+const CACHE_NAME = 'phoneid-workbench-v2';
+const ASSETS = ['./', './index.html', './manifest.json', './icon.svg', './data/catalog.json'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE_NAME).then((c) => c.addAll(ASSETS)));

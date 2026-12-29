@@ -171,6 +171,9 @@
         <button id="tabGuard" onclick="switchMode('guard')" class="tab-idle px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors">
           Screen Guard Match
         </button>
+        <button id="tabWorld" onclick="switchMode('world')" class="tab-idle px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors">
+          World DB (267 Brands)
+        </button>
       </nav>
 
       <!-- Utility Actions -->
@@ -397,9 +400,30 @@
       <div id="guardResults" class="space-y-4"></div>
     </section>
 
+    <!-- ==================== MODE: WORLD DB LIVE SEARCH (267 BRANDS) ==================== -->
+    <section id="worldSection" class="hidden space-y-4 anim-in">
+      <div class="rounded-xl border border-[var(--card-border)] bg-[var(--card)] p-3 sm:p-4 space-y-3">
+        <div>
+          <h2 class="text-sm sm:text-base font-bold">Live World Database — 267 Brands / 97,881 Phone Variants</h2>
+          <p class="text-xs text-[var(--muted-foreground)] mt-0.5">Powered by open-license TechAPI (CC-BY-SA 4.0). Pick any brand below to fetch all models live from GitHub Pages (free, no key), then tap <strong>+ Save</strong> to add any model permanently to your offline shop catalog.</p>
+        </div>
+        <div class="flex flex-col sm:flex-row gap-2">
+          <select id="worldBrandSelect" onchange="loadWorldBrand()" class="px-3 py-2 rounded-lg text-xs sm:text-sm sm:min-w-[220px]">
+            <option value="">Loading 267 brands…</option>
+          </select>
+          <input id="worldFilterInput" type="text" placeholder="Filter models in selected brand…" oninput="renderWorldResults()" class="flex-1 px-3 py-2 rounded-lg text-xs sm:text-sm" />
+        </div>
+        <div id="worldStatus" class="text-xs text-[var(--muted-foreground)]"></div>
+      </div>
+      <div id="worldResults" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5"></div>
+    </section>
+
     <!-- ==================== PHONE GRID (CATALOG & VISUAL ID) ==================== -->
     <section id="catalogSection" class="space-y-3">
       <div id="phoneGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3"></div>
+      <div id="loadMoreWrap" class="hidden text-center pt-2">
+        <button id="loadMoreBtn" onclick="loadMorePhones()" class="px-5 py-2.5 rounded-xl text-xs font-semibold border border-[var(--border)] bg-[var(--card)] hover:border-[var(--primary)] transition-colors"></button>
+      </div>
       <div id="emptyState" class="hidden rounded-xl border border-dashed border-[var(--border)] p-10 text-center space-y-2">
         <p class="text-sm font-semibold">No matching phones found</p>
         <p class="text-xs text-[var(--muted-foreground)]">Try clearing one or two visual filters or expanding the year range (2018–2026).</p>
@@ -987,6 +1011,7 @@ const CAM_LABELS = {
   'wide-visor': 'Wide Bar',
   'vertical-center': 'Center Strip',
   'single': 'Single Lens',
+  'unknown': 'Not Listed',
 };
 const NOTCH_LABELS = {
   'center-punch': 'Center Punch',
@@ -996,12 +1021,14 @@ const NOTCH_LABELS = {
   'pill-punch': 'Pill Punch',
   'full-popup': 'Full Screen',
   'bezel': 'Classic Bezel',
+  'unknown': 'Not Listed',
 };
 const FP_LABELS = {
   'side': 'Side FP',
   'in-display': 'In-Display',
   'rear': 'Rear FP',
   'none': 'No FP',
+  'unknown': 'Not Listed',
 };
 
 // =========================================================================
@@ -1009,8 +1036,11 @@ const FP_LABELS = {
 // =========================================================================
 let db = null;
 let phones = [];
+let openDbPhones = [];
 let customPhones = {};
 let userNotes = {};
+let worldBrands = [];
+let worldRows = [];
 let sidePhotos = {}; // key: `${phoneId}::${side}` => dataURL
 let photoCountMap = {}; // phoneId => count
 
@@ -1037,6 +1067,8 @@ const state = {
     cpu: null,
   },
   showAdvancedFilters: false,
+  visibleCount: 48,
+  pageSize: 48,
 };
 
 function openIDB() {
@@ -1094,9 +1126,24 @@ function idbGetAll(store) {
   });
 }
 
+function normKey(brand, name) {
+  return (brand || '').toLowerCase().replace(/[^a-z0-9]/g, '') + '|' + (name || '').toLowerCase().replace((brand || '').toLowerCase(), '').replace(/[^a-z0-9]/g, '');
+}
+
 function rebuildPhonesList() {
   const map = new Map();
-  DEFAULT_PHONES.forEach(p => map.set(p.id, p));
+  const seenNameKeys = new Set();
+  DEFAULT_PHONES.forEach(p => {
+    map.set(p.id, { ...p, curated: true });
+    seenNameKeys.add(normKey(p.brand, p.name));
+  });
+  openDbPhones.forEach(p => {
+    const nk = normKey(p.brand, p.name);
+    if (!seenNameKeys.has(nk) && !map.has(p.id)) {
+      map.set(p.id, p);
+      seenNameKeys.add(nk);
+    }
+  });
   Object.values(customPhones).forEach(p => {
     if (p && p.id) map.set(p.id, p);
   });
@@ -1191,7 +1238,9 @@ function svgFront(p, compact = false) {
 
   const fpGlyph = p.fp === 'in-display' ? `<circle cx="45" cy="139" r="6" fill="none" stroke="#38bdf8" stroke-width="1.2" stroke-dasharray="2 2"/>` : '';
   const curveHint = p.curve === 'curved' ? `<line x1="11" y1="22" x2="11" y2="150" stroke="#38bdf8" stroke-opacity="0.5" stroke-width="1.5"/><line x1="79" y1="22" x2="79" y2="150" stroke="#38bdf8" stroke-opacity="0.5" stroke-width="1.5"/>` : '';
-  const sizeText = compact ? '' : `<text x="45" y="92" text-anchor="middle" font-size="12" font-weight="700" fill="currentColor">${p.screen}"</text><text x="45" y="108" text-anchor="middle" font-size="10" opacity="0.7" fill="currentColor">${p.curve === 'curved' ? 'CURVED' : 'FLAT'}</text>`;
+  const sizeLabel = p.screen ? `${p.screen}"` : '?';
+  const curveLabel = p.curve === 'unknown' ? 'CHECK' : (p.curve === 'curved' ? 'CURVED' : 'FLAT');
+  const sizeText = compact ? '' : `<text x="45" y="92" text-anchor="middle" font-size="12" font-weight="700" fill="currentColor">${sizeLabel}</text><text x="45" y="108" text-anchor="middle" font-size="10" opacity="0.7" fill="currentColor">${curveLabel}</text>`;
 
   return `<svg viewBox="0 0 90 172" class="w-full h-full">
     <rect x="6" y="6" width="78" height="160" rx="${rx}" fill="${p.bodyColor}" stroke="currentColor" stroke-opacity="0.35" stroke-width="1.5"/>
@@ -1226,7 +1275,10 @@ function svgBack(p, compact = false) {
   }
 
   const rearFp = p.fp === 'rear' ? `<circle cx="45" cy="${p.camLayout === 'vertical-center' ? 76 : 58}" r="7" fill="#1e293b" stroke="#94a3b8" stroke-width="1.1"/>` : '';
-  const brandTxt = compact ? '' : `<text x="45" y="146" text-anchor="middle" font-size="10" font-weight="700" letter-spacing="1.5" fill="#e2e8f0" opacity="0.85">${p.brand.toUpperCase()}</text>`;
+  if (p.camLayout === 'unknown') {
+    cam = `<rect x="15" y="16" width="60" height="40" rx="8" fill="none" stroke="#94a3b8" stroke-dasharray="3 3" stroke-width="1.2"/><text x="45" y="39" text-anchor="middle" font-size="9" fill="#cbd5e1">Cam ?</text>`;
+  }
+  const brandTxt = compact ? '' : `<text x="45" y="146" text-anchor="middle" font-size="10" font-weight="700" letter-spacing="1.5" fill="#e2e8f0" opacity="0.85">${(p.brand || '').toUpperCase().slice(0,10)}</text>`;
 
   return `<svg viewBox="0 0 90 172" class="w-full h-full">
     <rect x="6" y="6" width="78" height="160" rx="12" fill="${p.bodyColor}" stroke="currentColor" stroke-opacity="0.35" stroke-width="1.5"/>
@@ -1251,7 +1303,7 @@ function svgSideVertical(p, side) {
 
   return `<svg viewBox="0 0 280 120" class="w-full h-full">
     <text x="14" y="22" font-size="12" font-weight="700" fill="currentColor">${heading}</text>
-    <text x="266" y="22" text-anchor="end" font-size="12" fill="var(--muted-foreground)">${p.t} mm thick</text>
+    <text x="266" y="22" text-anchor="end" font-size="12" fill="var(--muted-foreground)">${p.t ? p.t + ' mm thick' : 'Thickness ?'}</text>
     <rect x="18" y="48" width="244" height="24" rx="12" fill="${p.bodyColor}" stroke="currentColor" stroke-opacity="0.45" stroke-width="1.5"/>
     ${actionHere ? `
       <rect x="38" y="43" width="16" height="6" rx="2" fill="#f97316"/>
@@ -1285,15 +1337,20 @@ function svgEdgeHorizontal(p, side) {
   if (isTop) {
     if (p.jack === 'top') items.push({ x: 54, type: 'jack', label: '3.5mm Jack', color: '#22c55e' });
     if (p.ir === 'yes') items.push({ x: 112, type: 'ir', label: 'IR Blaster', color: '#ef4444' });
-    items.push({ x: 162, type: 'mic', label: '2nd Mic', color: '#38bdf8' });
+    if (p.jack === 'unknown') items.push({ x: 145, type: 'mic', label: 'Verify Top Ports', color: '#94a3b8' });
+    else items.push({ x: 162, type: 'mic', label: '2nd Mic', color: '#38bdf8' });
     if (p.dualSpeaker) items.push({ x: 218, type: 'spk', label: 'Top Spk', color: '#a855f7' });
     if (p.sim === 'top') items.push({ x: 218, type: 'sim', label: 'SIM', color: '#eab308' });
   } else {
     if (p.sim === 'bottom') items.push({ x: 52, type: 'sim', label: 'SIM Tray', color: '#eab308' });
     else if (p.jack === 'bottom') items.push({ x: 52, type: 'jack', label: '3.5mm Jack', color: '#22c55e' });
-    items.push({ x: 98, type: 'mic', label: 'Main Mic', color: '#38bdf8' });
-    items.push({ x: 145, type: 'usb', label: p.usb, color: '#f59e0b' });
-    items.push({ x: 216, type: 'spk', label: 'Speaker', color: '#a855f7' });
+    if (p.usb !== 'unknown') {
+      items.push({ x: 98, type: 'mic', label: 'Main Mic', color: '#38bdf8' });
+      items.push({ x: 145, type: 'usb', label: p.usb, color: '#f59e0b' });
+      items.push({ x: 216, type: 'spk', label: 'Speaker', color: '#a855f7' });
+    } else {
+      items.push({ x: 145, type: 'mic', label: 'Ports not listed — Edit / Photo', color: '#94a3b8' });
+    }
   }
 
   const drawItem = (it) => {
@@ -1316,7 +1373,7 @@ function svgEdgeHorizontal(p, side) {
 
   return `<svg viewBox="0 0 290 120" class="w-full h-full">
     <text x="14" y="22" font-size="12" font-weight="700" fill="currentColor">${isTop ? 'TOP EDGE' : 'BOTTOM EDGE'} — Facing Screen</text>
-    <text x="276" y="22" text-anchor="end" font-size="12" fill="var(--muted-foreground)">${p.w} mm wide</text>
+    <text x="276" y="22" text-anchor="end" font-size="12" fill="var(--muted-foreground)">${p.w ? p.w + ' mm wide' : 'Width ?'}</text>
     <rect x="20" y="45" width="250" height="30" rx="15" fill="${p.bodyColor}" stroke="currentColor" stroke-opacity="0.45" stroke-width="1.5"/>
     ${items.map(drawItem).join('')}
   </svg>`;
@@ -1343,14 +1400,37 @@ async function init() {
   buildFilterChipGroups();
   populateGuardPhoneSelect();
   renderAll();
+
+  // Load expanded 4,502-phone Open DB asynchronously (works offline via sw.js!)
+  fetch('./data/catalog.json')
+    .then(r => r.ok ? r.json() : null)
+    .then(data => {
+      if (!data || !Array.isArray(data.rows)) return;
+      openDbPhones = data.rows.map(row => ({
+        id: row[0], brand: row[1], series: 'Open DB', name: row[2],
+        year: row[3] || 0, net: row[4] || '4G', screen: row[5],
+        h: row[6], w: row[7], t: row[8], chipset: row[9] || 'Not Listed',
+        display: row[10] || 'Not Listed', camLayout: 'unknown',
+        camSpec: row[11] || 'Not Listed', notch: 'unknown', curve: 'unknown',
+        fp: 'unknown', usb: row[13] || 'unknown', jack: 'unknown', ir: 'unknown',
+        sim: 'unknown', battery: row[12] || 'Not Listed', twins: '',
+        bodyColor: '#2c3e50', speaker: 'unknown', dualSpeaker: false,
+        weight: row[14], imageUrl: row[15] || '', verified: row[16] === 1, isOpenDb: true,
+      }));
+      rebuildPhonesList();
+      populateGuardPhoneSelect();
+      renderAll();
+      if (state.mode === 'guard') renderGuardMatches();
+    })
+    .catch(() => {});
 }
 
 function populateYearSelectors() {
   const minSel = document.getElementById('yearMin');
   const maxSel = document.getElementById('yearMax');
-  const yrs = [2018,2019,2020,2021,2022,2023,2024,2025,2026];
-  minSel.innerHTML = yrs.map(y => `<option value="${y}">${y}</option>`).join('');
-  maxSel.innerHTML = yrs.map(y => `<option value="${y}" ${y === 2026 ? 'selected' : ''}>${y}</option>`).join('');
+  const yrs = [0,1999,2004,2008,2010,2012,2014,2016,2018,2019,2020,2021,2022,2023,2024,2025,2026];
+  minSel.innerHTML = yrs.map(y => `<option value="${y}" ${y === 0 ? 'selected' : ''}>${y === 0 ? 'All' : y}</option>`).join('');
+  maxSel.innerHTML = yrs.filter(y => y > 0).map(y => `<option value="${y}" ${y === 2026 ? 'selected' : ''}>${y}</option>`).join('');
 }
 
 function buildFilterChipGroups() {
@@ -1364,9 +1444,9 @@ function buildFilterChipGroups() {
       </button>
     `).join('');
   };
-  makeChips('filterCamLayout', 'camLayout', Object.entries(CAM_LABELS));
-  makeChips('filterNotch', 'notch', Object.entries(NOTCH_LABELS));
-  makeChips('filterFP', 'fp', Object.entries(FP_LABELS));
+  makeChips('filterCamLayout', 'camLayout', Object.entries(CAM_LABELS).filter(([k]) => k !== 'unknown'));
+  makeChips('filterNotch', 'notch', Object.entries(NOTCH_LABELS).filter(([k]) => k !== 'unknown'));
+  makeChips('filterFP', 'fp', Object.entries(FP_LABELS).filter(([k]) => k !== 'unknown'));
   makeChips('filterNet', 'net', [['5G','5G'], ['4G','4G']]);
   makeChips('filterCurve', 'curve', [['flat','Flat Display'], ['curved','Curved Edge']]);
   makeChips('filterUsb', 'usb', [['Type-C','Type-C'], ['Micro-USB','Micro-USB'], ['Lightning','Lightning']]);
@@ -1423,8 +1503,9 @@ function toggleAdvancedFilters() {
 // =========================================================================
 function switchMode(mode) {
   state.mode = mode;
-  ['catalog', 'visual', 'guard'].forEach(m => {
+  ['catalog', 'visual', 'guard', 'world'].forEach(m => {
     const btn = document.getElementById('tab' + m.charAt(0).toUpperCase() + m.slice(1));
+    if (!btn) return;
     btn.classList.toggle('tab-active', m === mode);
     btn.classList.toggle('tab-idle', m !== mode);
   });
@@ -1432,23 +1513,26 @@ function switchMode(mode) {
   const searchSec = document.getElementById('searchAndFilterSection');
   const catSec = document.getElementById('catalogSection');
   const guardSec = document.getElementById('guardSection');
+  const worldSec = document.getElementById('worldSection');
   const visPanel = document.getElementById('visualPanel');
 
+  searchSec.classList.add('hidden');
+  catSec.classList.add('hidden');
+  guardSec.classList.add('hidden');
+  worldSec.classList.add('hidden');
+
   if (mode === 'guard') {
-    searchSec.classList.add('hidden');
-    catSec.classList.add('hidden');
     guardSec.classList.remove('hidden');
     populateGuardPhoneSelect();
     renderGuardMatches();
+  } else if (mode === 'world') {
+    worldSec.classList.remove('hidden');
+    initWorldDb();
   } else {
     searchSec.classList.remove('hidden');
     catSec.classList.remove('hidden');
-    guardSec.classList.add('hidden');
-    if (mode === 'visual') {
-      visPanel.classList.remove('hidden');
-    } else {
-      visPanel.classList.toggle('hidden', !state.showAdvancedFilters);
-    }
+    if (mode === 'visual') visPanel.classList.remove('hidden');
+    else visPanel.classList.toggle('hidden', !state.showAdvancedFilters);
     renderAll();
   }
 }
@@ -1508,13 +1592,20 @@ function getBrands() {
 }
 
 function renderBrandAndSeries() {
+  const allBrands = getBrands();
+  const pinnedNames = new Set(['All','Redmi','POCO','Xiaomi','Samsung','Vivo','Oppo','Realme','Apple','OnePlus','Motorola','Nothing','Google','Honor','Infinix','Tecno','Nokia','Huawei']);
+  const pinned = allBrands.filter(([b]) => pinnedNames.has(b) || b === state.brand);
   const brandEl = document.getElementById('brandTabs');
-  brandEl.innerHTML = getBrands().map(([b, cnt]) => {
+  brandEl.innerHTML = pinned.map(([b, cnt]) => {
     const active = state.brand === b;
-    return `<button onclick="setBrand('${b}')" class="px-3 py-1.5 rounded-lg border text-xs font-semibold whitespace-nowrap transition-colors ${active ? 'chip-active' : 'chip-idle'}">
+    return `<button onclick="setBrand('${b.replace(/'/g, "\\'")}')" class="px-2.5 py-1.5 rounded-lg border text-xs font-semibold whitespace-nowrap transition-colors ${active ? 'chip-active' : 'chip-idle'}">
       ${b} <span class="opacity-75 ml-0.5 font-mono">${cnt}</span>
     </button>`;
-  }).join('');
+  }).join('') + `
+    <select onchange="if(this.value)setBrand(this.value)" class="px-2 py-1.5 rounded-lg text-xs font-semibold ml-1 shrink-0" title="All brands">
+      <option value="">All ${allBrands.length - 1} Brands…</option>
+      ${allBrands.filter(([b]) => b !== 'All').map(([b, cnt]) => `<option value="${b.replace(/"/g,'&quot;')}" ${state.brand===b?'selected':''}>${b} (${cnt})</option>`).join('')}
+    </select>`;
 
   const scoped = state.brand === 'All' ? phones : phones.filter(p => p.brand === state.brand);
   const sCounts = {};
@@ -1528,14 +1619,16 @@ function renderBrandAndSeries() {
   }).join('');
 }
 
-function setBrand(b) { state.brand = b; state.series = 'All'; renderAll(); }
-function setSeries(s) { state.series = s; renderAll(); }
+function setBrand(b) { state.brand = b; state.series = 'All'; state.visibleCount = state.pageSize; renderAll(); }
+function setSeries(s) { state.series = s; state.visibleCount = state.pageSize; renderAll(); }
+function loadMorePhones() { state.visibleCount += state.pageSize; renderAll(); }
 
 function getFilteredPhones() {
   const q = document.getElementById('searchInput').value.trim().toLowerCase();
   document.getElementById('clearSearchBtn').classList.toggle('hidden', !q);
-  const yMin = parseInt(document.getElementById('yearMin').value, 10) || 2018;
+  const yMin = parseInt(document.getElementById('yearMin').value, 10);
   const yMax = parseInt(document.getElementById('yearMax').value, 10) || 2026;
+  const effMin = isNaN(yMin) ? 0 : yMin;
 
   const activeFilters = Object.entries(state.filters).filter(([,v]) => v !== null);
   const badge = document.getElementById('activeFilterCount');
@@ -1545,7 +1638,7 @@ function getFilteredPhones() {
   let list = phones.filter(p => {
     if (state.brand !== 'All' && p.brand !== state.brand) return false;
     if (state.series !== 'All' && (p.series || 'Other') !== state.series) return false;
-    if (p.year < yMin || p.year > yMax) return false;
+    if (p.year > 0 && (p.year < effMin || p.year > yMax)) return false;
 
     if (q) {
       const hay = `${p.brand} ${p.name} ${p.series} ${p.year} ${p.net} ${p.screen} ${p.chipset} ${p.display} ${p.camSpec} ${p.twins} ${p.usb} ${userNotes[p.id] || ''}`.toLowerCase();
@@ -1566,8 +1659,8 @@ function getFilteredPhones() {
   list.sort((a, b) => {
     if (sort === 'newest') return b.year - a.year || a.name.localeCompare(b.name);
     if (sort === 'oldest') return a.year - b.year || a.name.localeCompare(b.name);
-    if (sort === 'screen-desc') return b.screen - a.screen || b.year - a.year;
-    if (sort === 'screen-asc') return a.screen - b.screen || b.year - a.year;
+    if (sort === 'screen-desc') return (b.screen || 0) - (a.screen || 0) || b.year - a.year;
+    if (sort === 'screen-asc') return (a.screen || 99) - (b.screen || 99) || b.year - a.year;
     if (sort === 'photos') return (photoCountMap[b.id] || 0) - (photoCountMap[a.id] || 0) || b.year - a.year;
     return a.name.localeCompare(b.name);
   });
@@ -1577,7 +1670,7 @@ function getFilteredPhones() {
 
 function renderAll() {
   const totalPhotos = Object.keys(sidePhotos).length;
-  document.getElementById('headerStats').textContent = `${phones.length} phones (2018–2026) · ${totalPhotos} shop photos saved`;
+  document.getElementById('headerStats').textContent = `${phones.length.toLocaleString()} phones (${new Set(phones.map(p=>p.brand)).size} brands) · ${totalPhotos} shop photos`;
 
   renderBrandAndSeries();
   const list = getFilteredPhones();
@@ -1595,16 +1688,23 @@ function renderAll() {
 
   const grid = document.getElementById('phoneGrid');
   const empty = document.getElementById('emptyState');
+  const wrap = document.getElementById('loadMoreWrap');
+  const btn = document.getElementById('loadMoreBtn');
   if (!list.length) {
     grid.innerHTML = '';
+    wrap.classList.add('hidden');
     empty.classList.remove('hidden');
     return;
   }
   empty.classList.add('hidden');
+  const shown = list.slice(0, state.visibleCount);
+  const rem = list.length - shown.length;
+  wrap.classList.toggle('hidden', rem <= 0);
+  if (rem > 0) btn.textContent = `Load More (${rem.toLocaleString()} more phones)`;
 
   const compareSide = state.refPhotoUrl ? document.getElementById('refSideSelect').value : null;
 
-  grid.innerHTML = list.map(p => {
+  grid.innerHTML = shown.map(p => {
     const pCount = photoCountMap[p.id] || 0;
     const realThumb = compareSide ? sidePhotos[`${p.id}::${compareSide}`] : (sidePhotos[`${p.id}::back`] || sidePhotos[`${p.id}::front`]);
     const netCls = p.net === '5G'
@@ -1640,10 +1740,10 @@ function renderAll() {
             ${sidePhotos[`${p.id}::front`] ? `<img src="${sidePhotos[`${p.id}::front`]}" class="h-[92px] w-[48px] object-cover rounded border border-[var(--border)]" alt="Front"/>` : `<div class="h-[92px] w-[48px]">${svgFront(p, true)}</div>`}
             ${sidePhotos[`${p.id}::back`] ? `<img src="${sidePhotos[`${p.id}::back`]}" class="h-[92px] w-[48px] object-cover rounded border border-[var(--border)]" alt="Back"/>` : `<div class="h-[92px] w-[48px]">${svgBack(p, true)}</div>`}
             <div class="text-xs space-y-1 text-[var(--muted-foreground)] min-w-0">
-              <div class="font-semibold text-[var(--foreground)]">${p.screen}" ${p.curve === 'curved' ? 'Curved' : 'Flat'}</div>
-              <div class="truncate">${CAM_LABELS[p.camLayout]}</div>
-              <div class="truncate">${NOTCH_LABELS[p.notch]}</div>
-              <div class="truncate font-mono">${p.h}×${p.w}mm</div>
+              <div class="font-semibold text-[var(--foreground)]">${p.screen ? p.screen + '"' : '?'} ${p.curve === 'unknown' ? '' : (p.curve === 'curved' ? 'Curved' : 'Flat')}</div>
+              <div class="truncate">${p.isOpenDb ? 'Open DB' : CAM_LABELS[p.camLayout]}</div>
+              <div class="truncate">${p.isOpenDb ? (p.verified ? 'Verified specs' : 'Basic specs') : NOTCH_LABELS[p.notch]}</div>
+              <div class="truncate font-mono">${p.h && p.w ? p.h + '×' + p.w + 'mm' : 'Dims ?'}</div>
             </div>
           </div>
         `}
@@ -1651,8 +1751,8 @@ function renderAll() {
         <!-- Spec Tags -->
         <div class="flex flex-wrap items-center gap-1.5 text-xs">
           <span class="px-2 py-0.5 rounded-md bg-[var(--content)] border border-[var(--card-border)] truncate max-w-full">${p.chipset}</span>
-          <span class="px-1.5 py-0.5 rounded-md bg-[var(--content)] border border-[var(--card-border)]">${p.usb}</span>
-          <span class="px-1.5 py-0.5 rounded-md bg-[var(--content)] border border-[var(--card-border)]">${p.jack === 'none' ? 'No 3.5mm' : '3.5mm ' + p.jack}</span>
+          <span class="px-1.5 py-0.5 rounded-md bg-[var(--content)] border border-[var(--card-border)]">${p.usb === 'unknown' ? 'USB ?' : p.usb}</span>
+          <span class="px-1.5 py-0.5 rounded-md bg-[var(--content)] border border-[var(--card-border)]">${p.jack === 'unknown' ? 'Jack ?' : (p.jack === 'none' ? 'No 3.5mm' : '3.5mm ' + p.jack)}</span>
         </div>
 
         <!-- Footer -->
@@ -1675,7 +1775,7 @@ function openDetail(id) {
   if (!p) return;
 
   document.getElementById('detailName').textContent = p.name;
-  document.getElementById('detailSub').textContent = `${p.brand} · ${p.series} Series · Released ${p.year} · ${p.h} × ${p.w} × ${p.t} mm`;
+  document.getElementById('detailSub').textContent = `${p.brand} · ${p.year || '—'} · ${p.h && p.w ? p.h + ' × ' + p.w + (p.t ? ' × ' + p.t : '') + ' mm' : 'Dimensions not listed'}`;
   const nb = document.getElementById('detailNetBadge');
   nb.textContent = p.net;
   nb.className = `px-1.5 py-0.5 rounded text-xs font-bold ${p.net === '5G' ? 'bg-[var(--primary)] text-[var(--primary-foreground)]' : 'bg-[var(--content)] border border-[var(--border)]'}`;
@@ -1702,12 +1802,12 @@ function openDetail(id) {
 
   // Port summary cards
   const portItems = [
-    ['USB Port', p.usb],
-    ['3.5mm Jack', p.jack === 'none' ? 'No Jack' : `${p.jack.toUpperCase()} Edge`],
-    ['IR Blaster', p.ir === 'yes' ? 'Yes (Top)' : 'No'],
-    ['SIM Tray', `${p.sim.toUpperCase()} Edge`],
-    ['Speaker', p.dualSpeaker ? 'Dual Stereo' : `Bottom (${p.speaker})`],
-    ['Fingerprint', FP_LABELS[p.fp]],
+    ['USB Port', p.usb === 'unknown' ? 'Not Listed' : p.usb],
+    ['3.5mm Jack', p.jack === 'unknown' ? 'Not Listed' : (p.jack === 'none' ? 'No Jack' : `${p.jack.toUpperCase()} Edge`)],
+    ['IR Blaster', p.ir === 'unknown' ? 'Not Listed' : (p.ir === 'yes' ? 'Yes (Top)' : 'No')],
+    ['SIM Tray', p.sim === 'unknown' ? 'Not Listed' : `${p.sim.toUpperCase()} Edge`],
+    ['Speaker', p.dualSpeaker ? 'Dual Stereo' : (p.speaker === 'unknown' ? 'Not Listed' : `Bottom (${p.speaker})`)],
+    ['Fingerprint', FP_LABELS[p.fp] || 'Not Listed'],
   ];
   document.getElementById('detailPortGrid').innerHTML = portItems.map(([k, v]) => `
     <div class="rounded-lg bg-[var(--card)] border border-[var(--card-border)] p-2">
@@ -1881,9 +1981,9 @@ function scheduleNoteSave() {
 function populateGuardPhoneSelect() {
   const sel = document.getElementById('guardPhoneSelect');
   const prev = sel.value;
-  const sorted = [...phones].sort((a, b) => a.brand.localeCompare(b.brand) || a.name.localeCompare(b.name));
-  sel.innerHTML = `<option value="">-- Choose a phone --</option>` +
-    sorted.map(p => `<option value="${p.id}">${p.name} (${p.screen}" · ${p.h}×${p.w}mm · ${NOTCH_LABELS[p.notch]})</option>`).join('');
+  const withDims = phones.filter(p => p.h && p.w).sort((a, b) => a.brand.localeCompare(b.brand) || a.name.localeCompare(b.name));
+  sel.innerHTML = `<option value="">-- Choose from ${withDims.length.toLocaleString()} exact-mm phones --</option>` +
+    withDims.map(p => `<option value="${p.id}">${p.name} (${p.screen || '?'}" · ${p.h}×${p.w}mm)</option>`).join('');
   if (prev) sel.value = prev;
 }
 
@@ -1915,17 +2015,19 @@ function clearGuardInputs() {
 }
 
 function findGuardMatchesFor(refPhone, tol, reqFlat, reqNotch) {
+  if (!refPhone || !refPhone.h || !refPhone.w) return [];
   return phones
+    .filter(p => p.h && p.w)
     .map(p => {
       const dh = Math.abs(p.h - refPhone.h);
       const dw = Math.abs(p.w - refPhone.w);
-      const ds = Math.abs(p.screen - refPhone.screen);
+      const ds = (p.screen && refPhone.screen) ? Math.abs(p.screen - refPhone.screen) : 0;
       return { phone: p, dh, dw, ds, maxDelta: Math.max(dh, dw) };
     })
     .filter(m => {
       if (m.maxDelta > tol) return false;
-      if (reqFlat && m.phone.curve !== refPhone.curve) return false;
-      if (reqNotch && m.phone.notch !== refPhone.notch) return false;
+      if (reqFlat && refPhone.curve !== 'unknown' && m.phone.curve !== 'unknown' && m.phone.curve !== refPhone.curve) return false;
+      if (reqNotch && refPhone.notch !== 'unknown' && m.phone.notch !== 'unknown' && m.phone.notch !== refPhone.notch) return false;
       return true;
     })
     .sort((a, b) => a.maxDelta - b.maxDelta || a.ds - b.ds);
@@ -1949,7 +2051,8 @@ function renderGuardMatches() {
     // Helpful default grouping by popular screen sizes!
     const groups = {};
     phones.forEach(p => {
-      const k = p.screen.toFixed(2);
+      if (!p.screen) return;
+      const k = Number(p.screen).toFixed(2);
       if (!groups[k]) groups[k] = [];
       groups[k].push(p);
     });
@@ -1982,23 +2085,24 @@ function renderGuardMatches() {
 
   let matches = [];
   if (refObj.h !== null && refObj.w !== null) {
-    matches = phones.map(p => {
-      const dh = p.h - refObj.h;
-      const dw = p.w - refObj.w;
-      const ds = refObj.screen !== null ? Math.abs(p.screen - refObj.screen) : 0;
-      return { phone: p, dh, dw, maxD: Math.max(Math.abs(dh), Math.abs(dw)), ds };
+    matches = phones.filter(p => (p.h && p.w) || (showSizeOnly && p.screen)).map(p => {
+      const hasDims = Boolean(p.h && p.w);
+      const dh = hasDims ? p.h - refObj.h : 999;
+      const dw = hasDims ? p.w - refObj.w : 999;
+      const ds = (refObj.screen !== null && p.screen) ? Math.abs(p.screen - refObj.screen) : 99;
+      return { phone: p, hasDims, dh, dw, maxD: hasDims ? Math.max(Math.abs(dh), Math.abs(dw)) : 999, ds };
     }).filter(m => {
-      const withinBody = m.maxD <= tol;
+      const withinBody = m.hasDims && m.maxD <= tol;
       const withinSize = showSizeOnly && refObj.screen !== null && m.ds <= 0.08;
       if (!withinBody && !withinSize) return false;
-      if (refPhone && reqFlat && m.phone.curve !== refPhone.curve) return false;
-      if (refPhone && reqNotch && m.phone.notch !== refPhone.notch) return false;
+      if (refPhone && reqFlat && refPhone.curve !== 'unknown' && m.phone.curve !== 'unknown' && m.phone.curve !== refPhone.curve) return false;
+      if (refPhone && reqNotch && refPhone.notch !== 'unknown' && m.phone.notch !== 'unknown' && m.phone.notch !== refPhone.notch) return false;
       return true;
-    }).sort((a, b) => a.maxD - b.maxD);
+    }).sort((a, b) => a.maxD - b.maxD || a.ds - b.ds).slice(0, 120);
   } else {
-    matches = phones.filter(p => Math.abs(p.screen - refObj.screen) <= 0.08)
-      .map(p => ({ phone: p, dh: 0, dw: 0, maxD: 0, ds: Math.abs(p.screen - refObj.screen) }))
-      .sort((a, b) => a.ds - b.ds || a.phone.h - b.phone.h);
+    matches = phones.filter(p => p.screen && Math.abs(p.screen - refObj.screen) <= 0.08)
+      .map(p => ({ phone: p, hasDims: Boolean(p.h && p.w), dh: 0, dw: 0, maxD: 0, ds: Math.abs(p.screen - refObj.screen) }))
+      .sort((a, b) => a.ds - b.ds || (a.phone.h || 999) - (b.phone.h || 999)).slice(0, 120);
   }
 
   if (!matches.length) {
@@ -2040,10 +2144,10 @@ function renderGuardMatches() {
               const fmtDelta = (v) => (v > 0 ? '+' : '') + v.toFixed(1);
               return `<tr onclick="openDetail('${p.id}')" class="hover:bg-[var(--content)] cursor-pointer transition-colors">
                 <td class="px-3 py-2.5 font-semibold whitespace-nowrap">${p.name} <span class="text-[var(--muted-foreground)] font-normal">(${p.year})</span></td>
-                <td class="px-3 py-2.5 font-mono whitespace-nowrap">${p.screen}"</td>
-                <td class="px-3 py-2.5 font-mono whitespace-nowrap">${p.h} × ${p.w}</td>
-                <td class="px-3 py-2.5 font-mono whitespace-nowrap">${refObj.h !== null ? `${fmtDelta(m.dh)} / ${fmtDelta(m.dw)}` : '—'}</td>
-                <td class="px-3 py-2.5 whitespace-nowrap">${NOTCH_LABELS[p.notch]} · ${p.curve === 'curved' ? 'Curved' : 'Flat'}</td>
+                <td class="px-3 py-2.5 font-mono whitespace-nowrap">${p.screen ? p.screen + '"' : '?'}</td>
+                <td class="px-3 py-2.5 font-mono whitespace-nowrap">${p.h && p.w ? p.h + ' × ' + p.w : '—'}</td>
+                <td class="px-3 py-2.5 font-mono whitespace-nowrap">${refObj.h !== null && p.h && p.w ? `${fmtDelta(m.dh)} / ${fmtDelta(m.dw)}` : '—'}</td>
+                <td class="px-3 py-2.5 whitespace-nowrap">${p.notch === 'unknown' ? 'Verify Cutout' : NOTCH_LABELS[p.notch]} · ${p.curve === 'unknown' ? '?' : (p.curve === 'curved' ? 'Curved' : 'Flat')}</td>
                 <td class="px-3 py-2.5 whitespace-nowrap">${badge}</td>
               </tr>`;
             }).join('')}
@@ -2217,6 +2321,116 @@ async function importBackup(ev) {
     showToast('Invalid backup file');
   }
   ev.target.value = '';
+}
+
+
+// =========================================================================
+// LIVE WORLD DB SEARCH (267 BRANDS / 97,881 VARIANTS — TechAPI CC-BY-SA 4.0)
+// =========================================================================
+async function initWorldDb() {
+  const sel = document.getElementById('worldBrandSelect');
+  const status = document.getElementById('worldStatus');
+  if (worldBrands.length) return;
+  status.textContent = 'Fetching 267 brands list from TechAPI…';
+  try {
+    const r = await fetch('https://gettechapi.github.io/TechAPI/v1/smartphones/all/index.json');
+    const data = await r.json();
+    worldBrands = (data.parts || []).sort((a, b) => b.count - a.count);
+    sel.innerHTML = `<option value="">-- Select any brand (${worldBrands.length} brands) --</option>` +
+      worldBrands.map(b => `<option value="${b.url}">${b.key.toUpperCase()} (${b.count.toLocaleString()} records)</option>`).join('');
+    status.textContent = `Ready! ${worldBrands.length} brands · ${(data.count || 0).toLocaleString()} total phone variant records available live.`;
+  } catch {
+    status.textContent = 'Could not reach TechAPI (you may be offline). Your offline 4,500+ catalog still works!';
+  }
+}
+
+async function loadWorldBrand() {
+  const url = document.getElementById('worldBrandSelect').value;
+  const status = document.getElementById('worldStatus');
+  const resEl = document.getElementById('worldResults');
+  if (!url) { worldRows = []; resEl.innerHTML = ''; return; }
+  status.textContent = 'Loading brand records…';
+  resEl.innerHTML = '';
+  try {
+    const r = await fetch(url);
+    const data = await r.json();
+    const seen = new Map();
+    for (const row of (data.results || [])) {
+      const k = row.base_model_slug || row.slug || row.name;
+      const dims = row.dimensions || {};
+      const hasMm = dims.height_mm && dims.width_mm;
+      const prev = seen.get(k);
+      if (!prev || (row.verified && !prev.verified) || (hasMm && !(prev.dimensions && prev.dimensions.height_mm))) {
+        seen.set(k, row);
+      }
+    }
+    worldRows = Array.from(seen.values());
+    status.textContent = `Loaded ${worldRows.length.toLocaleString()} unique models (from ${(data.results || []).length.toLocaleString()} variants).`;
+    renderWorldResults();
+  } catch {
+    status.textContent = 'Failed to load this brand file.';
+  }
+}
+
+function renderWorldResults() {
+  const q = document.getElementById('worldFilterInput').value.trim().toLowerCase();
+  const filtered = q ? worldRows.filter(r => ((r.name || '') + ' ' + ((r.soc && r.soc.name) || '') + ' ' + (r.release_date || '')).toLowerCase().includes(q)) : worldRows;
+  const shown = filtered.slice(0, 90);
+  const el = document.getElementById('worldResults');
+  if (!shown.length) {
+    el.innerHTML = '<div class="col-span-full text-xs text-[var(--muted-foreground)] p-4 text-center">No matching models.</div>';
+    return;
+  }
+  el.innerHTML = shown.map((r, i) => {
+    const dims = r.dimensions || {};
+    const disp = r.display || {};
+    const yr = (r.release_date || '').slice(0, 4) || '—';
+    const mm = (dims.height_mm && dims.width_mm) ? `${dims.height_mm}×${dims.width_mm}mm` : 'Dims ?';
+    const brand = (r.brand && r.brand.name) || 'Brand';
+    return `<div class="rounded-xl border border-[var(--card-border)] bg-[var(--card)] p-3 flex flex-col justify-between gap-2 text-xs">
+      <div>
+        <div class="text-[var(--muted-foreground)] font-semibold">${brand} · ${yr} ${r.verified ? '· Verified' : ''}</div>
+        <div class="text-sm font-bold leading-snug">${r.name}</div>
+        <div class="text-[var(--muted-foreground)] mt-1">${disp.size_inch ? disp.size_inch + '"' : '?'} · ${mm} · ${(r.soc && r.soc.name) || 'Chipset ?'}</div>
+      </div>
+      <div class="flex items-center justify-between gap-2 pt-2 border-t border-[var(--card-border)]">
+        <a href="https://www.gsmarena.com/res.php3?sSearch=${encodeURIComponent(brand + ' ' + r.name)}" target="_blank" rel="noopener" class="text-[var(--link)] font-semibold hover:underline">GSMArena ↗</a>
+        <button onclick='saveWorldPhone(${i})' class="px-2.5 py-1 rounded-lg font-semibold bg-[var(--primary)] text-[var(--primary-foreground)]">+ Save to Shop</button>
+      </div>
+    </div>`;
+  }).join('');
+  window._worldShown = shown;
+}
+
+async function saveWorldPhone(idx) {
+  const r = (window._worldShown || [])[idx];
+  if (!r) return;
+  const dims = r.dimensions || {};
+  const disp = r.display || {};
+  const brand = (r.brand && r.brand.name) || 'Other';
+  const id = 'w_' + (r.slug || Date.now()).replace(/[^a-z0-9_-]/gi, '').slice(0, 48);
+  const usbRaw = ((r.connectivity && r.connectivity.usb) || '').toLowerCase();
+  const usb = usbRaw.includes('lightning') ? 'Lightning' : usbRaw.includes('c') ? 'Type-C' : usbRaw.includes('micro') ? 'Micro-USB' : 'unknown';
+  const obj = {
+    id, brand, series: 'Saved', name: r.name,
+    year: parseInt((r.release_date || '0').slice(0, 4), 10) || 0,
+    net: (r.name || '').toLowerCase().includes('5g') ? '5G' : '4G',
+    screen: disp.size_inch || null,
+    h: dims.height_mm || null, w: dims.width_mm || null, t: dims.depth_mm || null,
+    chipset: (r.soc && r.soc.name) || 'Not Listed',
+    display: [disp.type, disp.refresh_hz ? disp.refresh_hz + 'Hz' : ''].filter(Boolean).join(' ') || 'Not Listed',
+    camLayout: 'unknown', camSpec: (r.cameras && r.cameras[0] && r.cameras[0].mp) ? `${Math.round(r.cameras[0].mp)}MP` : 'Not Listed',
+    notch: 'unknown', curve: 'unknown', fp: 'unknown',
+    usb, jack: 'unknown', ir: 'unknown', sim: 'unknown',
+    battery: r.battery_mah ? `${r.battery_mah} mAh` : 'Not Listed',
+    twins: '', bodyColor: '#2c3e50', speaker: 'unknown', dualSpeaker: false, isOpenDb: true,
+  };
+  customPhones[id] = obj;
+  await idbPut('customPhones', id, obj);
+  rebuildPhonesList();
+  populateGuardPhoneSelect();
+  renderAll();
+  showToast(`Saved ${obj.name} to your offline shop!`);
 }
 
 document.addEventListener('keydown', (e) => {

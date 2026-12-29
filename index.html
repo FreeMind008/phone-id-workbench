@@ -1,0 +1,2238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PhoneID Workbench — 8 Brands (2018–2026)</title>
+  
+  <meta name="theme-color" content="#2563eb" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <style>
+    :root {
+      --background: #f8fafc;
+      --content: #f1f5f9;
+      --card: #ffffff;
+      --card-border: #e2e8f0;
+      --border: #cbd5e1;
+      --foreground: #0f172a;
+      --muted-foreground: #475569;
+      --primary: #2563eb;
+      --primary-foreground: #ffffff;
+      --link: #2563eb;
+      --success: #16a34a;
+      --warning: #f59e0b;
+      --error: #dc2626;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --background: #0b1120;
+        --content: #111827;
+        --card: #162033;
+        --card-border: #233046;
+        --border: #334155;
+        --foreground: #f1f5f9;
+        --muted-foreground: #94a3b8;
+        --primary: #3b82f6;
+        --primary-foreground: #ffffff;
+        --link: #60a5fa;
+        --success: #22c55e;
+        --warning: #f59e0b;
+        --error: #ef4444;
+      }
+    }
+  </style>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      background-color: var(--background);
+      color: var(--foreground);
+      font-size: 14px;
+      margin: 0;
+      padding: 0;
+      -webkit-font-smoothing: antialiased;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .chip-active {
+      background-color: var(--primary);
+      color: var(--primary-foreground);
+      border-color: var(--primary);
+    }
+    .chip-idle {
+      background-color: var(--card);
+      color: var(--foreground);
+      border-color: var(--border);
+    }
+    .chip-idle:hover {
+      border-color: var(--primary);
+    }
+    .tab-active {
+      background-color: var(--primary);
+      color: var(--primary-foreground);
+    }
+    .tab-idle {
+      color: var(--muted-foreground);
+    }
+    .tab-idle:hover {
+      color: var(--foreground);
+      background-color: var(--card);
+    }
+    .phone-card {
+      background-color: var(--card);
+      border: 1px solid var(--card-border);
+      transition: border-color 0.15s ease, transform 0.12s ease;
+    }
+    .phone-card:hover {
+      border-color: var(--primary);
+      transform: translateY(-1px);
+    }
+    .phone-card.selected {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 1px var(--primary);
+    }
+    input, select, textarea {
+      background-color: var(--background);
+      color: var(--foreground);
+      border: 1px solid var(--border);
+    }
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--primary);
+    }
+    .svg-frame {
+      stroke: var(--foreground);
+      fill: var(--background);
+    }
+    .svg-screen {
+      fill: var(--content);
+      stroke: var(--border);
+    }
+    .svg-muted {
+      fill: var(--muted-foreground);
+    }
+    .svg-accent {
+      fill: var(--primary);
+    }
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .anim-in { animation: fadeSlide 0.18s ease-out; }
+    .modal-backdrop {
+      background-color: rgba(0, 0, 0, 0.55);
+      backdrop-filter: blur(2px);
+    }
+    .line-clamp-1 {
+      overflow: hidden;
+      display: -webkit-box;
+      -webkit-line-clamp: 1;
+      -webkit-box-orient: vertical;
+    }
+    /* Crisp technical blueprint dots on side preview area */
+    .bp-surface {
+      background-color: var(--content);
+      border: 1px solid var(--card-border);
+    }
+    .range-input {
+      accent-color: var(--primary);
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased">
+
+  <!-- TOP HEADER -->
+  <header class="sticky top-0 z-30 border-b border-[var(--border)] bg-[var(--background)]">
+    <div class="max-w-7xl mx-auto px-3 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-2">
+      <!-- Brand / Title -->
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-8 h-8 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] flex items-center justify-center shrink-0">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="6" y="2" width="12" height="20" rx="2.5"></rect>
+            <line x1="10" y1="5" x2="14" y2="5"></line>
+            <circle cx="12" cy="18" r="1"></circle>
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-sm sm:text-base font-bold leading-tight truncate">PhoneID Workbench</h1>
+          <p class="text-xs text-[var(--muted-foreground)] leading-tight truncate" id="headerStats">Loading catalog…</p>
+        </div>
+      </div>
+
+      <!-- Main Mode Tabs -->
+      <nav class="flex items-center gap-1 overflow-x-auto no-scrollbar" role="tablist">
+        <button id="tabCatalog" onclick="switchMode('catalog')" class="tab-active px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors">
+          Catalog
+        </button>
+        <button id="tabVisual" onclick="switchMode('visual')" class="tab-idle px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors">
+          Visual ID &amp; Photo
+        </button>
+        <button id="tabGuard" onclick="switchMode('guard')" class="tab-idle px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors">
+          Screen Guard Match
+        </button>
+      </nav>
+
+      <!-- Utility Actions -->
+      <div class="flex items-center gap-1.5">
+        <button onclick="openAddPhoneModal()" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold border border-[var(--border)] bg-[var(--card)] hover:border-[var(--primary)] whitespace-nowrap transition-colors">
+          + Add Phone
+        </button>
+        <button onclick="openBackupModal()" title="Backup / Restore" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold border border-[var(--border)] bg-[var(--card)] hover:border-[var(--primary)] whitespace-nowrap transition-colors">
+          Backup
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN APP CONTAINER -->
+  <main class="max-w-7xl mx-auto px-3 sm:px-5 py-4 space-y-4">
+
+    <!-- ==================== MODE: CATALOG & VISUAL ID HEADER ==================== -->
+    <section id="searchAndFilterSection" class="space-y-3">
+      <!-- Search + Brand + Quick Sort Row -->
+      <div class="flex flex-col sm:flex-row gap-2">
+        <div class="relative flex-1 min-w-0">
+          <svg class="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--muted-foreground)] pointer-events-none" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path>
+          </svg>
+          <input id="searchInput" type="text" placeholder="Search model, chipset, screen size (e.g. Note 13, 6.67, Dimensity, 4G)…"
+            class="w-full pl-9 pr-8 py-2 rounded-lg text-xs sm:text-sm" oninput="renderAll()" />
+          <button id="clearSearchBtn" onclick="clearSearch()" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-[var(--muted-foreground)] hover:text-[var(--foreground)] text-xs font-bold px-1">×</button>
+        </div>
+
+        <div class="flex items-center gap-2 shrink-0">
+          <select id="sortSelect" onchange="renderAll()" class="px-2.5 py-2 rounded-lg text-xs font-medium min-w-[140px]">
+            <option value="newest">Sort: Newest First</option>
+            <option value="oldest">Sort: Oldest First</option>
+            <option value="screen-desc">Screen: Largest</option>
+            <option value="screen-asc">Screen: Smallest</option>
+            <option value="name-asc">Name: A → Z</option>
+            <option value="photos">Most Shop Photos</option>
+          </select>
+          <button id="toggleFiltersBtn" onclick="toggleAdvancedFilters()" class="px-3 py-2 rounded-lg text-xs font-semibold border border-[var(--border)] bg-[var(--card)] hover:border-[var(--primary)] whitespace-nowrap">
+            Filters <span id="activeFilterCount" class="hidden ml-1 px-1.5 py-0.5 rounded-full bg-[var(--primary)] text-[var(--primary-foreground)] text-xs leading-none">0</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Brand Bar -->
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div id="brandTabs" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5"></div>
+        <div id="yearRangeQuick" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar text-xs">
+          <label class="text-[var(--muted-foreground)] whitespace-nowrap">Year:</label>
+          <select id="yearMin" onchange="renderAll()" class="px-2 py-1 rounded-md text-xs"></select>
+          <span class="text-[var(--muted-foreground)]">–</span>
+          <select id="yearMax" onchange="renderAll()" class="px-2 py-1 rounded-md text-xs"></select>
+        </div>
+      </div>
+
+      <!-- Series Pills -->
+      <div id="seriesBar" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5"></div>
+
+      <!-- PHOTO COMPARATOR + MANUAL VISUAL FILTER PANEL (Always visible in Visual ID mode, toggleable in Catalog) -->
+      <div id="visualPanel" class="hidden rounded-xl border border-[var(--card-border)] bg-[var(--card)] p-3 sm:p-4 space-y-4 anim-in">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+
+          <!-- Left: Local Shop Photo Upload & Dominant Color Helper -->
+          <div class="lg:col-span-4 space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <h2 class="text-xs font-bold uppercase tracking-wider text-[var(--muted-foreground)]">Reference Phone Photo (Local / Free)</h2>
+              <button id="clearRefPhotoBtn" onclick="clearRefPhoto()" class="hidden text-xs font-semibold text-[var(--error)] hover:underline">Remove</button>
+            </div>
+
+            <div id="refPhotoDrop"
+              onclick="document.getElementById('refPhotoInput').click()"
+              class="bp-surface rounded-xl min-h-[180px] flex flex-col items-center justify-center p-3 text-center cursor-pointer hover:border-[var(--primary)] transition-colors relative overflow-hidden">
+              <input id="refPhotoInput" type="file" accept="image/*" capture="environment" class="hidden" onchange="handleRefPhoto(event)" />
+              <div id="refPhotoEmpty" class="space-y-1.5">
+                <svg class="mx-auto text-[var(--muted-foreground)]" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                  <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"></path>
+                  <circle cx="12" cy="13" r="3"></circle>
+                </svg>
+                <p class="text-xs font-semibold">Take Photo or Upload</p>
+                <p class="text-xs text-[var(--muted-foreground)]">Compare side-by-side with catalog diagrams &amp; photos. Runs 100% offline — no API key.</p>
+              </div>
+              <img id="refPhotoImg" class="hidden max-h-[210px] w-full object-contain rounded-lg" alt="Uploaded reference phone" />
+            </div>
+
+            <div id="refPhotoMeta" class="hidden flex flex-wrap items-center justify-between gap-2 text-xs px-1">
+              <div class="flex items-center gap-2">
+                <span id="refColorSwatch" class="w-4 h-4 rounded-full border border-[var(--border)] inline-block"></span>
+                <span id="refColorLabel" class="text-[var(--muted-foreground)]">Detected tone</span>
+              </div>
+              <span id="refAspectLabel" class="font-mono text-[var(--muted-foreground)]"></span>
+            </div>
+
+            <div id="refSidePick" class="hidden flex items-center gap-1.5 text-xs">
+              <span class="text-[var(--muted-foreground)]">Viewing side:</span>
+              <select id="refSideSelect" onchange="renderAll()" class="px-2 py-1 rounded-md text-xs flex-1">
+                <option value="back">Back (Camera layout)</option>
+                <option value="front">Front (Notch / Punch)</option>
+                <option value="top">Top (Jack / IR / Mic)</option>
+                <option value="bottom">Bottom (USB / Speaker)</option>
+                <option value="left">Left (SIM tray)</option>
+                <option value="right">Right (Power / Volume)</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Right: Manual Visual Trait Filter Chips -->
+          <div class="lg:col-span-8 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <h2 class="text-xs font-bold uppercase tracking-wider text-[var(--muted-foreground)]">What Do You See On The Phone? (Tap To Narrow Down)</h2>
+              <button onclick="resetVisualFilters()" class="text-xs font-semibold text-[var(--link)] hover:underline">Reset All Filters</button>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+              <!-- Rear Camera Layout -->
+              <div class="space-y-1.5">
+                <div class="font-semibold text-[var(--muted-foreground)]">Rear Camera Layout</div>
+                <div id="filterCamLayout" class="flex flex-wrap gap-1.5"></div>
+              </div>
+
+              <!-- Front Cutout -->
+              <div class="space-y-1.5">
+                <div class="font-semibold text-[var(--muted-foreground)]">Front Camera / Notch</div>
+                <div id="filterNotch" class="flex flex-wrap gap-1.5"></div>
+              </div>
+
+              <!-- Fingerprint Position -->
+              <div class="space-y-1.5">
+                <div class="font-semibold text-[var(--muted-foreground)]">Fingerprint Sensor</div>
+                <div id="filterFP" class="flex flex-wrap gap-1.5"></div>
+              </div>
+
+              <!-- Network + Glass Type -->
+              <div class="space-y-1.5">
+                <div class="font-semibold text-[var(--muted-foreground)]">Network &amp; Display Shape</div>
+                <div class="flex flex-wrap gap-1.5">
+                  <span id="filterNet" class="contents"></span>
+                  <span id="filterCurve" class="contents"></span>
+                </div>
+              </div>
+
+              <!-- USB & Audio Jack -->
+              <div class="space-y-1.5">
+                <div class="font-semibold text-[var(--muted-foreground)]">Charging Port &amp; 3.5mm Audio Jack</div>
+                <div class="flex flex-wrap gap-1.5">
+                  <span id="filterUsb" class="contents"></span>
+                  <span id="filterJack" class="contents"></span>
+                </div>
+              </div>
+
+              <!-- IR Blaster + Processor Brand -->
+              <div class="space-y-1.5">
+                <div class="font-semibold text-[var(--muted-foreground)]">IR Blaster &amp; Processor</div>
+                <div class="flex flex-wrap gap-1.5">
+                  <span id="filterIr" class="contents"></span>
+                  <span id="filterCpu" class="contents"></span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Result summary bar -->
+      <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--muted-foreground)] px-0.5">
+        <div id="resultSummary">Showing 0 phones</div>
+        <div id="quickFilterTags" class="flex flex-wrap items-center gap-1.5"></div>
+      </div>
+    </section>
+
+    <!-- ==================== MODE: SCREEN GUARD MATCHER ==================== -->
+    <section id="guardSection" class="hidden space-y-4 anim-in">
+      <div class="rounded-xl border border-[var(--card-border)] bg-[var(--card)] p-3 sm:p-4 space-y-4">
+        <div class="flex flex-wrap items-start justify-between gap-2">
+          <div>
+            <h2 class="text-sm sm:text-base font-bold">Screen Guard &amp; Tempered Glass Compatibility Finder</h2>
+            <p class="text-xs text-[var(--muted-foreground)] mt-0.5">Matches by screen size + body height/width (mm) + display curve + front camera cutout. Always double-check speaker slit &amp; corner radius before installing.</p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
+          <div class="md:col-span-5 space-y-1">
+            <label class="text-xs font-semibold text-[var(--muted-foreground)]">Pick a Reference Phone (or enter specs manually →)</label>
+            <select id="guardPhoneSelect" onchange="selectGuardReference()" class="w-full px-3 py-2 rounded-lg text-xs sm:text-sm"></select>
+          </div>
+          <div class="md:col-span-2 space-y-1">
+            <label class="text-xs font-semibold text-[var(--muted-foreground)]">Screen (in)</label>
+            <input id="guardScreenIn" type="number" step="0.01" placeholder="6.67" oninput="renderGuardMatches()" class="w-full px-2.5 py-2 rounded-lg text-xs font-mono" />
+          </div>
+          <div class="md:col-span-2 space-y-1">
+            <label class="text-xs font-semibold text-[var(--muted-foreground)]">Height (mm)</label>
+            <input id="guardHeightMm" type="number" step="0.1" placeholder="162.4" oninput="renderGuardMatches()" class="w-full px-2.5 py-2 rounded-lg text-xs font-mono" />
+          </div>
+          <div class="md:col-span-2 space-y-1">
+            <label class="text-xs font-semibold text-[var(--muted-foreground)]">Width (mm)</label>
+            <input id="guardWidthMm" type="number" step="0.1" placeholder="75.7" oninput="renderGuardMatches()" class="w-full px-2.5 py-2 rounded-lg text-xs font-mono" />
+          </div>
+          <div class="md:col-span-1">
+            <button onclick="clearGuardInputs()" class="w-full px-2 py-2 rounded-lg text-xs font-semibold border border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)]">Clear</button>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-x-5 gap-y-2 pt-2 border-t border-[var(--card-border)] text-xs">
+          <label class="flex items-center gap-2 font-medium">
+            <span class="text-[var(--muted-foreground)]">Body tolerance:</span>
+            <input id="guardTolerance" type="range" min="0.5" max="4" step="0.5" value="1.5" oninput="renderGuardMatches()" class="range-input w-24 sm:w-32" />
+            <span id="guardToleranceLabel" class="font-mono font-bold tabular-nums">±1.5 mm</span>
+          </label>
+          <label class="flex items-center gap-1.5 cursor-pointer">
+            <input id="guardRequireFlatMatch" type="checkbox" checked onchange="renderGuardMatches()" class="range-input" />
+            <span>Same Flat / Curved type</span>
+          </label>
+          <label class="flex items-center gap-1.5 cursor-pointer">
+            <input id="guardRequireNotch" type="checkbox" onchange="renderGuardMatches()" class="range-input" />
+            <span>Exact Front Cutout match</span>
+          </label>
+          <label class="flex items-center gap-1.5 cursor-pointer">
+            <input id="guardSizeOnly" type="checkbox" onchange="renderGuardMatches()" class="range-input" />
+            <span>Also show same-inch size (±0.08")</span>
+          </label>
+        </div>
+      </div>
+
+      <div id="guardResults" class="space-y-4"></div>
+    </section>
+
+    <!-- ==================== PHONE GRID (CATALOG & VISUAL ID) ==================== -->
+    <section id="catalogSection" class="space-y-3">
+      <div id="phoneGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3"></div>
+      <div id="emptyState" class="hidden rounded-xl border border-dashed border-[var(--border)] p-10 text-center space-y-2">
+        <p class="text-sm font-semibold">No matching phones found</p>
+        <p class="text-xs text-[var(--muted-foreground)]">Try clearing one or two visual filters or expanding the year range (2018–2026).</p>
+        <button onclick="resetAll()" class="mt-2 px-3 py-1.5 rounded-lg text-xs font-semibold bg-[var(--primary)] text-[var(--primary-foreground)]">Reset All Filters</button>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==================== PHONE DETAIL MODAL / DRAWER ==================== -->
+  <div id="detailModal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-end sm:items-center justify-center p-0 sm:p-4" onclick="handleModalBackdropClick(event, 'detailModal')">
+    <div class="w-full sm:max-w-4xl max-h-[94vh] bg-[var(--background)] border border-[var(--border)] rounded-t-2xl sm:rounded-2xl overflow-hidden flex flex-col anim-in shadow-2xl">
+      <!-- Detail Header -->
+      <div class="px-4 py-3 border-b border-[var(--border)] bg-[var(--card)] flex items-center justify-between gap-2 shrink-0">
+        <div class="flex items-center gap-2 min-w-0">
+          <button onclick="closeDetail()" class="px-2 py-1 rounded-lg border border-[var(--border)] bg-[var(--background)] text-xs font-semibold hover:border-[var(--primary)] shrink-0">
+            ← Back
+          </button>
+          <div class="min-w-0">
+            <div class="flex items-center gap-2 flex-wrap">
+              <h2 id="detailName" class="text-sm sm:text-base font-bold truncate"></h2>
+              <span id="detailNetBadge" class="px-1.5 py-0.5 rounded text-xs font-bold"></span>
+            </div>
+            <p id="detailSub" class="text-xs text-[var(--muted-foreground)] truncate"></p>
+          </div>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button onclick="jumpToGuardMatch()" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] whitespace-nowrap">
+            Same Glass
+          </button>
+          <button onclick="editCurrentPhone()" title="Edit specs" class="px-2 py-1.5 rounded-lg text-xs font-semibold border border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)]">
+            Edit
+          </button>
+          <a id="detailGsmLink" target="_blank" rel="noopener noreferrer" class="hidden sm:inline-block px-2.5 py-1.5 rounded-lg text-xs font-semibold border border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)] whitespace-nowrap">
+            GSMArena ↗
+          </a>
+        </div>
+      </div>
+
+      <!-- Detail Body -->
+      <div class="overflow-y-auto p-4 space-y-5 flex-1">
+
+        <!-- Twin / Shared Mold Alert -->
+        <div id="detailTwinBox" class="hidden rounded-xl border border-[var(--primary)] bg-[var(--card)] p-3 text-xs flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <span class="font-bold text-[var(--primary)]">Shared Body / Glass Twins:</span>
+            <span id="detailTwinText" class="ml-1"></span>
+          </div>
+          <button onclick="jumpToGuardMatch()" class="font-semibold text-[var(--link)] hover:underline">Check all matches →</button>
+        </div>
+
+        <!-- Side-by-side Ref Photo Compare banner (when user uploaded a photo) -->
+        <div id="detailCompareBar" class="hidden rounded-xl border border-[var(--border)] bg-[var(--card)] p-2.5 text-xs flex flex-wrap items-center justify-between gap-2">
+          <span class="font-medium">Reference photo loaded — comparing side-by-side with active view below.</span>
+          <label class="flex items-center gap-1.5 cursor-pointer font-semibold">
+            <input id="detailShowCompare" type="checkbox" checked onchange="renderActiveSide()" class="range-input" />
+            <span>Show My Photo</span>
+          </label>
+        </div>
+
+        <!-- 6-SIDE INTERACTIVE VIEWER -->
+        <div class="space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-[var(--muted-foreground)]">6-Side Inspection &amp; Shop Photo Slots (Front · Back · Left · Right · Top · Bottom)</h3>
+            <div class="flex items-center gap-1.5 text-xs">
+              <button id="viewModeDiagram" onclick="setSideViewMode('diagram')" class="px-2 py-1 rounded-md border font-semibold">Blueprint</button>
+              <button id="viewModePhoto" onclick="setSideViewMode('photo')" class="px-2 py-1 rounded-md border font-semibold">Shop Photo</button>
+              <button id="viewModeSplit" onclick="setSideViewMode('split')" class="px-2 py-1 rounded-md border font-semibold">Both</button>
+            </div>
+          </div>
+
+          <!-- 6 Side Selector Strip -->
+          <div id="sideTabStrip" class="grid grid-cols-3 sm:grid-cols-6 gap-1.5"></div>
+
+          <!-- Main Side Display Area -->
+          <div id="sideStage" class="bp-surface rounded-xl p-3 sm:p-4"></div>
+
+          <!-- Compact Upload / Clear Bar for Active Side -->
+          <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div class="flex items-center gap-2">
+              <input id="sidePhotoInput" type="file" accept="image/*" capture="environment" class="hidden" onchange="handleSidePhotoUpload(event)" />
+              <button onclick="document.getElementById('sidePhotoInput').click()" class="px-3 py-1.5 rounded-lg font-semibold bg-[var(--primary)] text-[var(--primary-foreground)]">
+                + Upload / Camera (<span id="activeSideNameBtn">Front</span>)
+              </button>
+              <button id="clearSidePhotoBtn" onclick="deleteActiveSidePhoto()" class="hidden px-2.5 py-1.5 rounded-lg font-semibold border border-[var(--border)] text-[var(--error)] hover:border-[var(--error)]">
+                Delete Photo
+              </button>
+            </div>
+            <span id="activeSideSavedStatus" class="text-[var(--muted-foreground)]">Saved locally in browser (IndexedDB)</span>
+          </div>
+        </div>
+
+        <!-- PORT & POUCH QUICK SUMMARY -->
+        <div class="space-y-2">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-[var(--muted-foreground)]">Pouch &amp; Case Port Layout Summary</h3>
+          <div id="detailPortGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2 text-xs"></div>
+        </div>
+
+        <!-- KEY HARDWARE SPECIFICATIONS -->
+        <div class="space-y-2">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-[var(--muted-foreground)]">Key Specifications (GSMArena Reference)</h3>
+          <div id="detailSpecGrid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2 text-xs"></div>
+        </div>
+
+        <!-- SHOP NOTES (PERSISTED LOCALLY) -->
+        <div class="space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-[var(--muted-foreground)]">My Shop Notes (Tempered Glass / Pouch / Repair Tips)</h3>
+            <span id="noteSavedTag" class="text-xs text-[var(--success)] font-semibold hidden">Saved ✓</span>
+          </div>
+          <textarea id="detailNotes" rows="3" placeholder="e.g. Same glass as Redmi 12 5G, pouch cutout matches Note 13 flat edge, charging IC common issue…"
+            class="w-full p-3 rounded-xl text-xs sm:text-sm" oninput="scheduleNoteSave()"></textarea>
+        </div>
+
+        <!-- Mobile GSMArena Button -->
+        <a id="detailGsmLinkMob" target="_blank" rel="noopener noreferrer" class="sm:hidden block text-center w-full px-3 py-2 rounded-lg text-xs font-semibold border border-[var(--border)] bg-[var(--card)]">
+          Search Full Specs on GSMArena ↗
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== ADD / EDIT PHONE MODAL ==================== -->
+  <div id="editorModal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-end sm:items-center justify-center p-0 sm:p-4" onclick="handleModalBackdropClick(event, 'editorModal')">
+    <div class="w-full sm:max-w-2xl max-h-[92vh] bg-[var(--background)] border border-[var(--border)] rounded-t-2xl sm:rounded-2xl overflow-hidden flex flex-col anim-in shadow-2xl">
+      <div class="px-4 py-3 border-b border-[var(--border)] bg-[var(--card)] flex items-center justify-between">
+        <h2 id="editorTitle" class="text-sm sm:text-base font-bold">Add New Phone / Brand</h2>
+        <button onclick="closeEditor()" class="text-xs font-semibold px-2.5 py-1 rounded-lg border border-[var(--border)]">Close</button>
+      </div>
+      <form id="editorForm" onsubmit="savePhoneForm(event)" class="overflow-y-auto p-4 space-y-3 text-xs flex-1">
+        <input type="hidden" id="edId" />
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+          <div class="space-y-1">
+            <label class="font-semibold text-[var(--muted-foreground)]">Brand (any brand!)</label>
+            <input id="edBrand" list="brandSuggestions" required placeholder="Redmi / Samsung / Vivo" class="w-full px-2.5 py-1.5 rounded-lg" />
+            <datalist id="brandSuggestions">
+              <option value="Redmi"></option><option value="POCO"></option><option value="Xiaomi"></option>
+              <option value="Samsung"></option><option value="Vivo"></option><option value="Oppo"></option>
+              <option value="Realme"></option><option value="OnePlus"></option><option value="Apple"></option>
+              <option value="Motorola"></option><option value="Nothing"></option>
+            </datalist>
+          </div>
+          <div class="space-y-1 sm:col-span-2">
+            <label class="font-semibold text-[var(--muted-foreground)]">Model Name</label>
+            <input id="edName" required placeholder="e.g. Samsung Galaxy A15 5G" class="w-full px-2.5 py-1.5 rounded-lg" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+          <div class="space-y-1">
+            <label class="font-semibold text-[var(--muted-foreground)]">Series</label>
+            <input id="edSeries" placeholder="Note / A / M / C" class="w-full px-2.5 py-1.5 rounded-lg" />
+          </div>
+          <div class="space-y-1">
+            <label class="font-semibold text-[var(--muted-foreground)]">Year</label>
+            <input id="edYear" type="number" min="2014" max="2030" required class="w-full px-2.5 py-1.5 rounded-lg" />
+          </div>
+          <div class="space-y-1">
+            <label class="font-semibold text-[var(--muted-foreground)]">Network</label>
+            <select id="edNet" class="w-full px-2.5 py-1.5 rounded-lg">
+              <option value="5G">5G</option><option value="4G">4G</option>
+            </select>
+          </div>
+          <div class="space-y-1">
+            <label class="font-semibold text-[var(--muted-foreground)]">Screen (in)</label>
+            <input id="edScreen" type="number" step="0.01" required placeholder="6.67" class="w-full px-2.5 py-1.5 rounded-lg" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2.5">
+          <div class="space-y-1">
+            <label class="font-semibold text-[var(--muted-foreground)]">Height (mm)</label>
+            <input id="edH" type="number" step="0.1" required placeholder="162.4" class="w-full px-2.5 py-1.5 rounded-lg" />
+          </div>
+          <div class="space-y-1">
+            <label class="font-semibold text-[var(--muted-foreground)]">Width (mm)</label>
+            <input id="edW" type="number" step="0.1" required placeholder="75.7" class="w-full px-2.5 py-1.5 rounded-lg" />
+          </div>
+          <div class="space-y-1">
+            <label class="font-semibold text-[var(--muted-foreground)]">Thickness (mm)</label>
+            <input id="edT" type="number" step="0.1" placeholder="8.2" class="w-full px-2.5 py-1.5 rounded-lg" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div class="space-y-1">
+            <label class="font-semibold text-[var(--muted-foreground)]">Processor / Chipset</label>
+            <input id="edChipset" required placeholder="Dimensity 6100+ / Snapdragon 4 Gen 2" class="w-full px-2.5 py-1.5 rounded-lg" />
+          </div>
+          <div class="space-y-1">
+            <label class="font-semibold text-[var(--muted-foreground)]">Display Type &amp; Hz</label>
+            <input id="edDisplayType" placeholder="AMOLED 120Hz" class="w-full px-2.5 py-1.5 rounded-lg" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+          <div class="space-y-1">
+            <label class="font-semibold text-[var(--muted-foreground)]">Rear Cam Layout</label>
+            <select id="edCamLayout" class="w-full px-2.5 py-1.5 rounded-lg">
+              <option value="vertical-left">Vertical Left</option>
+              <option value="dual-ring">Dual Ring (No Island)</option>
+              <option value="rect-island">Rect / Square Island</option>
+              <option value="circle-center">Large Center Circle</option>
+              <option value="wide-visor">Wide Horizontal Bar</option>
+              <option value="vertical-center">Center Vertical</option>
+              <option value="single">Single Lens</option>
+            </select>
+          </div>
+          <div class="space-y-1">
+            <label class="font-semibold text-[var(--muted-foreground)]">Cam Count &amp; Main</label>
+            <input id="edCamSpec" placeholder="50MP Dual" class="w-full px-2.5 py-1.5 rounded-lg" />
+          </div>
+          <div class="space-y-1">
+            <label class="font-semibold text-[var(--muted-foreground)]">Front Cutout</label>
+            <select id="edNotch" class="w-full px-2.5 py-1.5 rounded-lg">
+              <option value="center-punch">Center Punch-hole</option>
+              <option value="left-punch">Left Punch-hole</option>
+              <option value="waterdrop">Waterdrop Notch</option>
+              <option value="wide-notch">Wide Notch</option>
+              <option value="pill-punch">Pill / Dual Punch</option>
+              <option value="full-popup">Pop-up / Full Screen</option>
+              <option value="bezel">Classic Bezel</option>
+            </select>
+          </div>
+          <div class="space-y-1">
+            <label class="font-semibold text-[var(--muted-foreground)]">Display Shape</label>
+            <select id="edCurve" class="w-full px-2.5 py-1.5 rounded-lg">
+              <option value="flat">Flat Display</option>
+              <option value="curved">Curved Edge</option>
+            </select>
+          </div>
+          <div class="space-y-1">
+            <label class="font-semibold text-[var(--muted-foreground)]">Fingerprint</label>
+            <select id="edFP" class="w-full px-2.5 py-1.5 rounded-lg">
+              <option value="side">Side Power</option>
+              <option value="in-display">In-Display</option>
+              <option value="rear">Rear Circle</option>
+              <option value="none">None</option>
+            </select>
+          </div>
+          <div class="space-y-1">
+            <label class="font-semibold text-[var(--muted-foreground)]">Battery / Charge</label>
+            <input id="edBattery" placeholder="5000 mAh / 33W" class="w-full px-2.5 py-1.5 rounded-lg" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+          <div class="space-y-1">
+            <label class="font-semibold text-[var(--muted-foreground)]">USB Port</label>
+            <select id="edUsb" class="w-full px-2.5 py-1.5 rounded-lg">
+              <option value="Type-C">Type-C</option>
+              <option value="Micro-USB">Micro-USB</option>
+              <option value="Lightning">Lightning</option>
+            </select>
+          </div>
+          <div class="space-y-1">
+            <label class="font-semibold text-[var(--muted-foreground)]">3.5mm Audio Jack</label>
+            <select id="edJack" class="w-full px-2.5 py-1.5 rounded-lg">
+              <option value="top">Top Side</option>
+              <option value="bottom">Bottom Side</option>
+              <option value="none">None</option>
+            </select>
+          </div>
+          <div class="space-y-1">
+            <label class="font-semibold text-[var(--muted-foreground)]">IR Blaster (Top)</label>
+            <select id="edIr" class="w-full px-2.5 py-1.5 rounded-lg">
+              <option value="yes">Yes</option>
+              <option value="no">No</option>
+            </select>
+          </div>
+          <div class="space-y-1">
+            <label class="font-semibold text-[var(--muted-foreground)]">SIM Tray Side</label>
+            <select id="edSim" class="w-full px-2.5 py-1.5 rounded-lg">
+              <option value="left">Left Side</option>
+              <option value="bottom">Bottom Side</option>
+              <option value="right">Right Side</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="space-y-1">
+          <label class="font-semibold text-[var(--muted-foreground)]">Known Glass/Body Twins (comma-separated, optional)</label>
+          <input id="edTwins" placeholder="e.g. Redmi 12 5G, POCO M6 Pro 5G" class="w-full px-2.5 py-1.5 rounded-lg" />
+        </div>
+
+        <div class="flex items-center justify-between pt-3 border-t border-[var(--border)]">
+          <button type="button" id="edDeleteBtn" onclick="deleteCurrentCustomPhone()" class="hidden px-3 py-1.5 rounded-lg font-semibold text-[var(--error)] border border-[var(--border)] hover:border-[var(--error)]">Delete Custom</button>
+          <div class="flex items-center gap-2 ml-auto">
+            <button type="button" onclick="closeEditor()" class="px-3 py-1.5 rounded-lg font-semibold border border-[var(--border)]">Cancel</button>
+            <button type="submit" class="px-4 py-1.5 rounded-lg font-semibold bg-[var(--primary)] text-[var(--primary-foreground)]">Save Phone</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== BACKUP / RESTORE MODAL ==================== -->
+  <div id="backupModal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4" onclick="handleModalBackdropClick(event, 'backupModal')">
+    <div class="w-full max-w-md bg-[var(--background)] border border-[var(--border)] rounded-2xl p-4 space-y-3 anim-in shadow-2xl">
+      <div class="flex items-center justify-between">
+        <h2 class="text-sm font-bold">Shop Data Backup &amp; Restore</h2>
+        <button onclick="document.getElementById('backupModal').classList.add('hidden')" class="text-xs font-semibold px-2 py-1 rounded-lg border border-[var(--border)]">Close</button>
+      </div>
+      <p class="text-xs text-[var(--muted-foreground)]">Your custom phones, shop notes, and uploaded 6-side photos are stored locally in your browser (IndexedDB). Export a JSON backup anytime to move data to another device.</p>
+      <div class="space-y-2 pt-1">
+        <button onclick="exportBackup(false)" class="w-full px-3 py-2 rounded-lg text-xs font-semibold bg-[var(--primary)] text-[var(--primary-foreground)]">
+          Export Specs &amp; Notes Backup (.json)
+        </button>
+        <button onclick="exportBackup(true)" class="w-full px-3 py-2 rounded-lg text-xs font-semibold border border-[var(--border)] bg-[var(--card)] hover:border-[var(--primary)]">
+          Export Full Backup Incl. Uploaded Photos (.json)
+        </button>
+        <label class="block w-full text-center px-3 py-2 rounded-lg text-xs font-semibold border border-dashed border-[var(--border)] hover:border-[var(--primary)] cursor-pointer">
+          Import Backup (.json)
+          <input type="file" accept="application/json" class="hidden" onchange="importBackup(event)" />
+        </label>
+      </div>
+      <div id="backupStatus" class="text-xs text-[var(--muted-foreground)]"></div>
+    </div>
+  </div>
+
+  <!-- TOAST -->
+  <div id="toast" class="hidden fixed bottom-4 left-1/2 -translate-x-1/2 z-[60] px-4 py-2 rounded-full bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold shadow-lg"></div>
+
+<script>
+// =========================================================================
+// VERIFIED CATALOG: XIAOMI / REDMI / POCO (2018–2026) — GSMArena Reference
+// =========================================================================
+// Compact tuple builder keeps data crystal-clear, fast, and easy to extend
+function P(id, brand, series, name, year, net, screen, h, w, t, chipset, display, camLayout, camSpec, notch, curve, fp, usb, jack, ir, sim, battery, twins = '', bodyColor = '#3a4250', speaker = 'right', dualSpeaker = false) {
+  return { id, brand, series, name, year, net, screen, h, w, t, chipset, display, camLayout, camSpec, notch, curve, fp, usb, jack, ir, sim, battery, twins, bodyColor, speaker, dualSpeaker };
+}
+
+const DEFAULT_PHONES = [
+  // -------------------- REDMI NOTE SERIES (2018–2026) --------------------
+  P('rn5p','Redmi','Note','Redmi Note 5 Pro',2018,'4G',5.99,158.6,75.4,8.1,'Snapdragon 636','IPS LCD 60Hz','vertical-left','12MP Dual','bezel','flat','rear','Micro-USB','bottom','yes','left','4000 mAh / 18W','Redmi Note 5 (CN)','#2e3744','right',false),
+  P('rn6p','Redmi','Note','Redmi Note 6 Pro',2018,'4G',6.26,157.9,76.4,8.3,'Snapdragon 636','IPS LCD 60Hz','vertical-left','12MP Dual','wide-notch','flat','rear','Micro-USB','top','yes','left','4000 mAh / 10W','','#1f2937','right',false),
+  P('rn7','Redmi','Note','Redmi Note 7',2019,'4G',6.30,159.2,75.2,8.1,'Snapdragon 660','IPS LCD 60Hz','vertical-left','12MP Dual','waterdrop','flat','rear','Type-C','top','yes','left','4000 mAh / 18W','Redmi Note 7 Pro','#1e3a5f','right',false),
+  P('rn7p','Redmi','Note','Redmi Note 7 Pro',2019,'4G',6.30,159.2,75.2,8.1,'Snapdragon 675','IPS LCD 60Hz','vertical-left','48MP Dual','waterdrop','flat','rear','Type-C','top','yes','left','4000 mAh / 18W','Redmi Note 7','#3b1d36','right',false),
+  P('rn8','Redmi','Note','Redmi Note 8',2019,'4G',6.30,158.3,75.3,8.4,'Snapdragon 665','IPS LCD 60Hz','vertical-left','48MP Quad','waterdrop','flat','rear','Type-C','bottom','yes','left','4000 mAh / 18W','','#1c3144','right',false),
+  P('rn8p','Redmi','Note','Redmi Note 8 Pro',2019,'4G',6.53,161.4,76.4,8.8,'Helio G90T','IPS LCD 60Hz','vertical-center','64MP Quad','waterdrop','flat','rear','Type-C','bottom','yes','left','4500 mAh / 18W','','#1b4332','right',false),
+  P('rn9','Redmi','Note','Redmi Note 9',2020,'4G',6.53,162.3,77.2,8.9,'Helio G85','IPS LCD 60Hz','rect-island','48MP Quad','left-punch','flat','rear','Type-C','bottom','yes','left','5020 mAh / 18W','','#2f3e46','right',false),
+  P('rn9p','Redmi','Note','Redmi Note 9 Pro (IN)',2020,'4G',6.67,165.8,76.7,8.8,'Snapdragon 720G','IPS LCD 60Hz','rect-island','48MP Quad','center-punch','flat','side','Type-C','bottom','yes','left','5020 mAh / 18W','POCO M2 Pro, Note 9 Pro Max','#1e3f4d','right',false),
+  P('rn9pm','Redmi','Note','Redmi Note 9 Pro Max',2020,'4G',6.67,165.8,76.7,8.8,'Snapdragon 720G','IPS LCD 60Hz','rect-island','64MP Quad','center-punch','flat','side','Type-C','bottom','yes','left','5020 mAh / 33W','Redmi Note 9 Pro, POCO M2 Pro','#1e3a5f','right',false),
+  P('rn10','Redmi','Note','Redmi Note 10',2021,'4G',6.43,160.5,74.5,8.3,'Snapdragon 678','AMOLED 60Hz','rect-island','48MP Quad','center-punch','flat','side','Type-C','bottom','yes','left','5000 mAh / 33W','Redmi Note 10S, POCO M5s','#263238','right',true),
+  P('rn10s','Redmi','Note','Redmi Note 10S',2021,'4G',6.43,160.5,74.5,8.3,'Helio G95','AMOLED 60Hz','rect-island','64MP Quad','center-punch','flat','side','Type-C','bottom','yes','left','5000 mAh / 33W','Redmi Note 10','#1d3557','right',true),
+  P('rn10t','Redmi','Note','Redmi Note 10T 5G',2021,'5G',6.50,161.8,75.3,8.9,'Dimensity 700','IPS LCD 90Hz','rect-island','48MP Triple','center-punch','flat','side','Type-C','top','yes','left','5000 mAh / 18W','POCO M3 Pro 5G','#2d4059','right',false),
+  P('rn10p','Redmi','Note','Redmi Note 10 Pro',2021,'4G',6.67,164.0,76.5,8.1,'Snapdragon 732G','AMOLED 120Hz','rect-island','64MP Quad','center-punch','flat','side','Type-C','top','yes','left','5020 mAh / 33W','Note 10 Pro Max','#2b2d42','right',true),
+  P('rn10pm','Redmi','Note','Redmi Note 10 Pro Max',2021,'4G',6.67,164.0,76.5,8.1,'Snapdragon 732G','AMOLED 120Hz','rect-island','108MP Quad','center-punch','flat','side','Type-C','top','yes','left','5020 mAh / 33W','Note 10 Pro','#333533','right',true),
+  P('rn11','Redmi','Note','Redmi Note 11',2022,'4G',6.43,159.9,73.9,8.1,'Snapdragon 680','AMOLED 90Hz','rect-island','50MP Quad','center-punch','flat','side','Type-C','top','yes','left','5000 mAh / 33W','Note 11S, POCO M4 Pro 4G','#1f2a44','right',true),
+  P('rn11s','Redmi','Note','Redmi Note 11S',2022,'4G',6.43,159.9,73.9,8.1,'Helio G96','AMOLED 90Hz','rect-island','108MP Quad','center-punch','flat','side','Type-C','top','yes','left','5000 mAh / 33W','Redmi Note 11','#2c3e50','right',true),
+  P('rn11t','Redmi','Note','Redmi Note 11T 5G',2021,'5G',6.60,163.6,75.8,8.8,'Dimensity 810','IPS LCD 90Hz','rect-island','50MP Dual','center-punch','flat','side','Type-C','top','yes','left','5000 mAh / 33W','POCO M4 Pro 5G','#283845','right',true),
+  P('rn11pp','Redmi','Note','Redmi Note 11 Pro+ 5G',2022,'5G',6.67,164.2,76.1,8.1,'Snapdragon 695','AMOLED 120Hz','rect-island','108MP Triple','center-punch','flat','side','Type-C','top','yes','bottom','5000 mAh / 67W','POCO X4 Pro 5G','#2f3e46','right',true),
+  P('rn12_4g','Redmi','Note','Redmi Note 12 4G',2023,'4G',6.67,165.7,76.0,7.9,'Snapdragon 685','AMOLED 120Hz','rect-island','50MP Triple','center-punch','flat','side','Type-C','top','yes','left','5000 mAh / 33W','','#1f4e5f','right',false),
+  P('rn12_5g','Redmi','Note','Redmi Note 12 5G',2023,'5G',6.67,165.9,76.2,8.0,'Snapdragon 4 Gen 1','AMOLED 120Hz','rect-island','48MP Triple','center-punch','flat','side','Type-C','top','yes','left','5000 mAh / 33W','POCO X5 5G','#22333b','right',false),
+  P('rn12p','Redmi','Note','Redmi Note 12 Pro 5G',2023,'5G',6.67,163.0,76.0,8.0,'Dimensity 1080','AMOLED 120Hz','rect-island','50MP Triple','center-punch','flat','side','Type-C','top','yes','bottom','5000 mAh / 67W','Note 12 Pro+ 5G','#2d3142','right',true),
+  P('rn12pp','Redmi','Note','Redmi Note 12 Pro+ 5G',2023,'5G',6.67,162.9,76.0,9.0,'Dimensity 1080','AMOLED 120Hz','rect-island','200MP Triple','center-punch','flat','side','Type-C','top','yes','bottom','4980 mAh / 120W','Note 12 Pro 5G','#242423','right',true),
+  P('rn13_4g','Redmi','Note','Redmi Note 13 4G',2024,'4G',6.67,162.3,75.6,8.0,'Snapdragon 685','AMOLED 120Hz','dual-ring','108MP Triple','center-punch','flat','in-display','Type-C','top','yes','bottom','5000 mAh / 33W','','#1d3557','right',true),
+  P('rn13_5g','Redmi','Note','Redmi Note 13 5G',2024,'5G',6.67,161.1,75.0,7.6,'Dimensity 6080','AMOLED 120Hz','dual-ring','108MP Triple','center-punch','flat','side','Type-C','top','yes','bottom','5000 mAh / 33W','','#264653','right',false),
+  P('rn13p','Redmi','Note','Redmi Note 13 Pro 5G',2024,'5G',6.67,161.2,74.3,8.0,'Snapdragon 7s Gen 2','AMOLED 120Hz','rect-island','200MP Triple','center-punch','flat','in-display','Type-C','top','yes','bottom','5100 mAh / 67W','POCO X6 5G','#343a40','right',true),
+  P('rn13pp','Redmi','Note','Redmi Note 13 Pro+ 5G',2024,'5G',6.67,161.4,74.2,8.9,'Dimensity 7200 Ultra','AMOLED 120Hz','dual-ring','200MP Triple','center-punch','curved','in-display','Type-C','none','yes','bottom','5000 mAh / 120W','','#2b2d42','right',true),
+  P('rn14_5g','Redmi','Note','Redmi Note 14 5G (IN)',2024,'5G',6.67,162.4,75.7,8.0,'Dimensity 7025 Ultra','AMOLED 120Hz','rect-island','50MP Triple','center-punch','flat','in-display','Type-C','top','yes','bottom','5110 mAh / 45W','POCO M7 Pro 5G','#2a3d45','right',true),
+  P('rn14p','Redmi','Note','Redmi Note 14 Pro 5G',2024,'5G',6.67,162.3,74.4,8.4,'Dimensity 7300 Ultra','AMOLED 120Hz','rect-island','50MP Triple','center-punch','curved','in-display','Type-C','none','yes','bottom','5500 mAh / 45W','POCO X7 5G','#2b4141','right',true),
+  P('rn14pp','Redmi','Note','Redmi Note 14 Pro+ 5G',2024,'5G',6.67,162.5,74.7,8.8,'Snapdragon 7s Gen 3','AMOLED 120Hz','rect-island','50MP Triple','center-punch','curved','in-display','Type-C','none','yes','bottom','6200 mAh / 90W','','#1d3440','right',true),
+  P('rn15_5g','Redmi','Note','Redmi Note 15 5G',2025,'5G',6.77,164.0,75.4,7.4,'Snapdragon 6 Gen 3','AMOLED 120Hz','rect-island','108MP Dual','center-punch','flat','in-display','Type-C','none','yes','bottom','5520 mAh / 45W','','#2c3e50','right',true),
+  P('rn15p','Redmi','Note','Redmi Note 15 Pro 5G',2025,'5G',6.83,163.6,78.1,7.8,'Dimensity 7400','AMOLED 120Hz','rect-island','50MP Triple','center-punch','flat','in-display','Type-C','none','yes','bottom','7000 mAh / 45W','','#1e293b','right',true),
+  P('rn15pp','Redmi','Note','Redmi Note 15 Pro+ 5G',2025,'5G',6.83,163.3,78.3,7.9,'Snapdragon 7s Gen 4','AMOLED 120Hz','rect-island','50MP Triple','center-punch','curved','in-display','Type-C','none','yes','bottom','7000 mAh / 90W','','#273043','right',true),
+
+  // -------------------- REDMI NUMBER / A / C SERIES (2018–2026) --------------------
+  P('r6a','Redmi','Budget A/C','Redmi 6A',2018,'4G',5.45,147.5,71.5,8.3,'Helio A22','IPS LCD 60Hz','single','13MP Single','bezel','flat','none','Micro-USB','top','no','left','3000 mAh / 10W','Redmi 6','#3b4252','rear',false),
+  P('r6','Redmi','Number','Redmi 6',2018,'4G',5.45,147.5,71.5,8.3,'Helio P22','IPS LCD 60Hz','vertical-left','12MP Dual','bezel','flat','rear','Micro-USB','top','no','left','3000 mAh / 10W','Redmi 6A','#434c5e','rear',false),
+  P('r7','Redmi','Number','Redmi 7',2019,'4G',6.26,158.7,75.6,8.5,'Snapdragon 632','IPS LCD 60Hz','vertical-left','12MP Dual','waterdrop','flat','rear','Micro-USB','top','yes','left','4000 mAh / 10W','','#1d3557','right',false),
+  P('r7a','Redmi','Budget A/C','Redmi 7A',2019,'4G',5.45,146.3,70.4,9.6,'Snapdragon 439','IPS LCD 60Hz','single','12MP Single','bezel','flat','none','Micro-USB','top','no','left','4000 mAh / 10W','','#2e3440','right',false),
+  P('r8','Redmi','Number','Redmi 8',2019,'4G',6.22,156.5,75.4,9.4,'Snapdragon 439','IPS LCD 60Hz','vertical-center','12MP Dual','waterdrop','flat','rear','Type-C','bottom','yes','left','5000 mAh / 18W','Redmi 8A Dual','#1b4332','right',false),
+  P('r8a','Redmi','Budget A/C','Redmi 8A',2019,'4G',6.22,156.5,75.4,9.4,'Snapdragon 439','IPS LCD 60Hz','vertical-center','12MP Single','waterdrop','flat','none','Type-C','bottom','no','left','5000 mAh / 18W','Redmi 8','#22333b','right',false),
+  P('r9','Redmi','Number','Redmi 9 (IN)',2020,'4G',6.53,164.9,77.1,9.0,'Helio G35','IPS LCD 60Hz','rect-island','13MP Dual','waterdrop','flat','rear','Micro-USB','top','no','left','5000 mAh / 10W','Redmi 9A, POCO C3','#1d3557','right',false),
+  P('r9a','Redmi','Budget A/C','Redmi 9A',2020,'4G',6.53,164.9,77.1,9.0,'Helio G25','IPS LCD 60Hz','vertical-left','13MP Single','waterdrop','flat','none','Micro-USB','top','no','left','5000 mAh / 10W','Redmi 9i, Redmi 9 (IN)','#264653','right',false),
+  P('r9pr','Redmi','Number','Redmi 9 Prime',2020,'4G',6.53,163.3,77.0,9.1,'Helio G80','IPS LCD 60Hz','vertical-center','13MP Quad','waterdrop','flat','rear','Type-C','bottom','yes','left','5020 mAh / 18W','POCO M2','#2a6f97','right',false),
+  P('r9pw','Redmi','Number','Redmi 9 Power',2020,'4G',6.53,162.3,77.3,9.6,'Snapdragon 662','IPS LCD 60Hz','rect-island','48MP Quad','waterdrop','flat','side','Type-C','top','yes','left','6000 mAh / 18W','POCO M3','#2b2d42','right',true),
+  P('r10','Redmi','Number','Redmi 10 (IN)',2022,'4G',6.71,169.6,76.6,9.0,'Snapdragon 680','IPS LCD 60Hz','rect-island','50MP Dual','waterdrop','flat','rear','Type-C','top','no','left','6000 mAh / 18W','POCO C40','#1f3a52','right',false),
+  P('r10p','Redmi','Number','Redmi 10 Prime',2021,'4G',6.50,162.0,75.5,9.6,'Helio G88','IPS LCD 90Hz','rect-island','50MP Quad','center-punch','flat','side','Type-C','top','yes','left','6000 mAh / 18W','','#2f3e46','right',true),
+  P('r10a','Redmi','Budget A/C','Redmi 10A',2022,'4G',6.53,164.9,77.1,9.0,'Helio G25','IPS LCD 60Hz','rect-island','13MP Single','waterdrop','flat','rear','Micro-USB','top','no','left','5000 mAh / 10W','Redmi 9A, 9C','#343a40','right',false),
+  P('r11p','Redmi','Number','Redmi 11 Prime 5G',2022,'5G',6.58,164.0,76.1,8.9,'Dimensity 700','IPS LCD 90Hz','rect-island','50MP Dual','waterdrop','flat','side','Type-C','top','yes','left','5000 mAh / 18W','POCO M4 5G','#2d4059','right',false),
+  P('r12c','Redmi','Budget A/C','Redmi 12C',2023,'4G',6.71,168.8,76.4,8.8,'Helio G85','IPS LCD 60Hz','rect-island','50MP Dual','waterdrop','flat','rear','Micro-USB','top','no','left','5000 mAh / 10W','POCO C55','#1e3a5f','right',false),
+  P('r12_4g','Redmi','Number','Redmi 12 4G',2023,'4G',6.79,168.6,76.3,8.2,'Helio G88','IPS LCD 90Hz','dual-ring','50MP Triple','center-punch','flat','side','Type-C','top','yes','left','5000 mAh / 18W','Redmi 12 5G','#3a4750','right',false),
+  P('r12_5g','Redmi','Number','Redmi 12 5G',2023,'5G',6.79,168.6,76.3,8.2,'Snapdragon 4 Gen 2','IPS LCD 90Hz','dual-ring','50MP Dual','center-punch','flat','side','Type-C','top','yes','left','5000 mAh / 18W','POCO M6 Pro 5G','#2c3e50','right',false),
+  P('r13c_4g','Redmi','Budget A/C','Redmi 13C 4G',2023,'4G',6.74,168.0,78.0,8.1,'Helio G85','IPS LCD 90Hz','dual-ring','50MP Triple','waterdrop','flat','side','Type-C','top','no','left','5000 mAh / 18W','POCO C65','#1f3a3d','right',false),
+  P('r13c_5g','Redmi','Budget A/C','Redmi 13C 5G',2023,'5G',6.74,168.1,77.9,8.2,'Dimensity 6100+','IPS LCD 90Hz','dual-ring','50MP Dual','waterdrop','flat','side','Type-C','top','no','left','5000 mAh / 18W','POCO M6 5G','#2e4057','right',false),
+  P('r13_5g','Redmi','Number','Redmi 13 5G',2024,'5G',6.79,168.6,76.3,8.3,'Snapdragon 4 Gen 2 AE','IPS LCD 120Hz','dual-ring','108MP Dual','center-punch','flat','side','Type-C','top','yes','left','5030 mAh / 33W','POCO M6 Plus 5G','#2d4a5c','right',false),
+  P('r14c_5g','Redmi','Budget A/C','Redmi 14C 5G',2025,'5G',6.88,171.9,77.8,8.2,'Snapdragon 4 Gen 2','IPS LCD 120Hz','circle-center','50MP Dual','waterdrop','flat','side','Type-C','top','no','left','5160 mAh / 18W','POCO C75 / M7 5G','#1e3a5f','right',false),
+  P('r15_5g','Redmi','Number','Redmi 15 5G',2025,'5G',6.90,171.1,80.5,8.6,'Snapdragon 6s Gen 3','IPS LCD 144Hz','vertical-left','50MP Dual','center-punch','flat','side','Type-C','none','yes','left','7000 mAh / 33W','POCO M7 4G','#2f3e46','right',false),
+  P('r15c_5g','Redmi','Budget A/C','Redmi 15C 5G',2025,'5G',6.90,173.2,81.1,8.2,'Dimensity 6300','IPS LCD 120Hz','rect-island','50MP Dual','waterdrop','flat','side','Type-C','top','no','left','6000 mAh / 33W','','#264653','right',false),
+  P('ra1','Redmi','Budget A/C','Redmi A1',2022,'4G',6.52,164.9,76.8,9.1,'Helio A22','IPS LCD 60Hz','rect-island','8MP Dual','waterdrop','flat','none','Micro-USB','bottom','no','left','5000 mAh / 10W','POCO C50, Redmi A2','#2a3d45','top',false),
+  P('ra2','Redmi','Budget A/C','Redmi A2',2023,'4G',6.52,164.9,76.8,9.1,'Helio G36','IPS LCD 60Hz','rect-island','8MP Dual','waterdrop','flat','none','Micro-USB','bottom','no','left','5000 mAh / 10W','Redmi A1, POCO C51','#344e41','top',false),
+  P('ra3','Redmi','Budget A/C','Redmi A3',2024,'4G',6.71,168.3,76.3,8.3,'Helio G36','IPS LCD 90Hz','circle-center','8MP Dual','waterdrop','flat','side','Type-C','top','no','left','5000 mAh / 10W','POCO C61','#1b4332','right',false),
+  P('ra5','Redmi','Budget A/C','Redmi A5',2025,'4G',6.88,171.7,77.8,8.3,'Unisoc T7250','IPS LCD 120Hz','vertical-left','32MP Dual','waterdrop','flat','side','Type-C','top','no','left','5200 mAh / 15W','POCO C71','#283618','right',false),
+
+  // -------------------- POCO SERIES (2018–2026) --------------------
+  P('pf1','POCO','F Series','POCO F1',2018,'4G',6.18,155.5,75.3,8.8,'Snapdragon 845','IPS LCD 60Hz','vertical-center','12MP Dual','wide-notch','flat','rear','Type-C','top','no','left','4000 mAh / 18W','','#2b2d42','right',false),
+  P('px2','POCO','X Series','POCO X2',2020,'4G',6.67,165.3,76.6,8.8,'Snapdragon 730G','IPS LCD 120Hz','vertical-center','64MP Quad','pill-punch','flat','side','Type-C','bottom','yes','left','4500 mAh / 27W','','#1d3557','right',false),
+  P('px3','POCO','X Series','POCO X3',2020,'4G',6.67,165.3,76.8,10.1,'Snapdragon 732G','IPS LCD 120Hz','circle-center','64MP Quad','center-punch','flat','side','Type-C','bottom','yes','left','6000 mAh / 33W','POCO X3 Pro','#22333b','right',true),
+  P('px3p','POCO','X Series','POCO X3 Pro',2021,'4G',6.67,165.3,76.8,9.4,'Snapdragon 860','IPS LCD 120Hz','circle-center','48MP Quad','center-punch','flat','side','Type-C','bottom','yes','left','5160 mAh / 33W','POCO X3','#2c3e50','right',true),
+  P('pm2p','POCO','M Series','POCO M2 Pro',2020,'4G',6.67,165.8,76.7,8.8,'Snapdragon 720G','IPS LCD 60Hz','rect-island','48MP Quad','center-punch','flat','side','Type-C','bottom','yes','left','5000 mAh / 33W','Redmi Note 9 Pro','#1e3f4d','right',false),
+  P('pm3','POCO','M Series','POCO M3',2020,'4G',6.53,162.3,77.3,9.6,'Snapdragon 662','IPS LCD 60Hz','wide-visor','48MP Triple','waterdrop','flat','side','Type-C','top','yes','left','6000 mAh / 18W','Redmi 9 Power','#4a4e69','right',true),
+  P('pm3p','POCO','M Series','POCO M3 Pro 5G',2021,'5G',6.50,161.8,75.3,8.9,'Dimensity 700','IPS LCD 90Hz','rect-island','48MP Triple','center-punch','flat','side','Type-C','top','yes','left','5000 mAh / 18W','Redmi Note 10T 5G','#3d405b','right',false),
+  P('pc3','POCO','C Series','POCO C3',2020,'4G',6.53,164.9,77.1,9.0,'Helio G35','IPS LCD 60Hz','rect-island','13MP Triple','waterdrop','flat','none','Micro-USB','top','no','left','5000 mAh / 10W','Redmi 9 (IN)','#1d3557','right',false),
+  P('pf3gt','POCO','F Series','POCO F3 GT',2021,'5G',6.67,161.9,76.9,8.3,'Dimensity 1200','AMOLED 120Hz','vertical-left','64MP Triple','center-punch','flat','side','Type-C','none','yes','bottom','5065 mAh / 67W','','#2f3640','right',true),
+  P('pm4p5','POCO','M Series','POCO M4 Pro 5G',2021,'5G',6.60,163.6,75.8,8.8,'Dimensity 810','IPS LCD 90Hz','wide-visor','50MP Dual','center-punch','flat','side','Type-C','top','yes','left','5000 mAh / 33W','Redmi Note 11T 5G','#1d3557','right',true),
+  P('px4p','POCO','X Series','POCO X4 Pro 5G',2022,'5G',6.67,164.2,76.1,8.1,'Snapdragon 695','AMOLED 120Hz','wide-visor','64MP Triple','center-punch','flat','side','Type-C','top','yes','bottom','5000 mAh / 67W','Note 11 Pro+ 5G','#3d405b','right',true),
+  P('pf4','POCO','F Series','POCO F4 5G',2022,'5G',6.67,163.2,76.0,7.7,'Snapdragon 870','AMOLED 120Hz','rect-island','64MP Triple','center-punch','flat','side','Type-C','none','yes','bottom','4500 mAh / 67W','','#2b2d42','right',true),
+  P('pc55','POCO','C Series','POCO C55',2023,'4G',6.71,168.8,76.4,8.8,'Helio G85','IPS LCD 60Hz','wide-visor','50MP Dual','waterdrop','flat','rear','Micro-USB','top','no','left','5000 mAh / 10W','Redmi 12C','#1b4332','right',false),
+  P('px5','POCO','X Series','POCO X5 5G',2023,'5G',6.67,165.9,76.2,8.0,'Snapdragon 695','AMOLED 120Hz','wide-visor','48MP Triple','center-punch','flat','side','Type-C','top','yes','left','5000 mAh / 33W','Redmi Note 12 5G','#1f3b4d','right',false),
+  P('px5p','POCO','X Series','POCO X5 Pro 5G',2023,'5G',6.67,162.9,76.0,7.9,'Snapdragon 778G','AMOLED 120Hz','wide-visor','108MP Triple','center-punch','flat','side','Type-C','top','yes','bottom','5000 mAh / 67W','','#2b2d42','right',true),
+  P('pm6p','POCO','M Series','POCO M6 Pro 5G',2023,'5G',6.79,168.6,76.3,8.2,'Snapdragon 4 Gen 2','IPS LCD 90Hz','wide-visor','50MP Dual','center-punch','flat','side','Type-C','top','yes','left','5000 mAh / 18W','Redmi 12 5G','#283845','right',false),
+  P('pc65','POCO','C Series','POCO C65',2023,'4G',6.74,168.0,78.0,8.1,'Helio G85','IPS LCD 90Hz','wide-visor','50MP Triple','waterdrop','flat','side','Type-C','top','no','left','5000 mAh / 18W','Redmi 13C 4G','#2a4d5c','right',false),
+  P('px6','POCO','X Series','POCO X6 5G',2024,'5G',6.67,161.2,74.3,8.0,'Snapdragon 7s Gen 2','AMOLED 120Hz','wide-visor','64MP Triple','center-punch','flat','in-display','Type-C','top','yes','bottom','5100 mAh / 67W','Redmi Note 13 Pro 5G','#243447','right',true),
+  P('px6p','POCO','X Series','POCO X6 Pro 5G',2024,'5G',6.67,160.5,74.3,8.3,'Dimensity 8300 Ultra','AMOLED 120Hz','wide-visor','64MP Triple','center-punch','flat','in-display','Type-C','none','yes','bottom','5000 mAh / 67W','','#3a3022','right',true),
+  P('pf6','POCO','F Series','POCO F6 5G',2024,'5G',6.67,160.5,74.4,7.8,'Snapdragon 8s Gen 3','AMOLED 120Hz','dual-ring','50MP Dual','center-punch','flat','in-display','Type-C','none','yes','bottom','5000 mAh / 90W','','#2f3e46','right',true),
+  P('pm6pl','POCO','M Series','POCO M6 Plus 5G',2024,'5G',6.79,168.6,76.3,8.3,'Snapdragon 4 Gen 2 AE','IPS LCD 120Hz','dual-ring','108MP Dual','center-punch','flat','side','Type-C','top','yes','left','5030 mAh / 33W','Redmi 13 5G','#343a40','right',false),
+  P('pc75','POCO','C Series','POCO C75',2024,'4G',6.88,171.9,77.8,8.2,'Helio G81 Ultra','IPS LCD 120Hz','circle-center','50MP Dual','waterdrop','flat','side','Type-C','top','no','left','5160 mAh / 18W','Redmi 14C','#1f3a3d','right',false),
+  P('pm7p','POCO','M Series','POCO M7 Pro 5G',2024,'5G',6.67,162.4,75.7,8.0,'Dimensity 7025 Ultra','AMOLED 120Hz','rect-island','50MP Dual','center-punch','flat','in-display','Type-C','top','yes','bottom','5110 mAh / 45W','Redmi Note 14 5G (IN)','#264653','right',true),
+  P('px7','POCO','X Series','POCO X7 5G',2025,'5G',6.67,162.3,74.4,8.4,'Dimensity 7300 Ultra','AMOLED 120Hz','rect-island','50MP Triple','center-punch','curved','in-display','Type-C','none','yes','bottom','5500 mAh / 45W','Redmi Note 14 Pro 5G','#2d3748','right',true),
+  P('px7p','POCO','X Series','POCO X7 Pro 5G',2025,'5G',6.67,160.8,75.2,8.3,'Dimensity 8400 Ultra','AMOLED 120Hz','vertical-left','50MP Dual','center-punch','flat','in-display','Type-C','none','yes','bottom','6550 mAh / 90W','','#1e293b','right',true),
+  P('pf7','POCO','F Series','POCO F7 5G',2025,'5G',6.83,163.1,77.9,8.2,'Snapdragon 8s Gen 4','AMOLED 120Hz','vertical-left','50MP Dual','center-punch','flat','in-display','Type-C','none','yes','bottom','7550 mAh / 90W','','#2c3539','right',true),
+
+  // -------------------- XIAOMI / MI SERIES (2018–2026) --------------------
+  P('mia2','Xiaomi','Mi A Series','Xiaomi Mi A2',2018,'4G',5.99,158.7,75.4,7.3,'Snapdragon 660','IPS LCD 60Hz','vertical-left','12MP Dual','bezel','flat','rear','Type-C','none','yes','left','3000 mAh / 18W','','#2b2d42','right',false),
+  P('mia3','Xiaomi','Mi A Series','Xiaomi Mi A3',2019,'4G',6.09,153.5,71.9,8.5,'Snapdragon 665','AMOLED 60Hz','vertical-left','48MP Triple','waterdrop','flat','in-display','Type-C','top','yes','left','4030 mAh / 18W','','#1d3557','right',false),
+  P('mi10i','Xiaomi','T / Lite','Xiaomi Mi 10i 5G',2021,'5G',6.67,165.4,76.8,9.0,'Snapdragon 750G','IPS LCD 120Hz','circle-center','108MP Quad','center-punch','flat','side','Type-C','bottom','yes','top','4820 mAh / 33W','','#264653','right',true),
+  P('mi10t','Xiaomi','T / Lite','Xiaomi Mi 10T 5G',2020,'5G',6.67,165.1,76.4,9.3,'Snapdragon 865','IPS LCD 144Hz','rect-island','64MP Triple','left-punch','flat','side','Type-C','none','yes','bottom','5000 mAh / 33W','Mi 10T Pro','#2b2d42','right',true),
+  P('mi11x','Xiaomi','T / Lite','Xiaomi Mi 11X 5G',2021,'5G',6.67,163.7,76.4,7.8,'Snapdragon 870','AMOLED 120Hz','rect-island','48MP Triple','center-punch','flat','side','Type-C','none','yes','bottom','4520 mAh / 33W','POCO F3','#2c3e50','right',true),
+  P('mi11l','Xiaomi','T / Lite','Xiaomi 11 Lite NE 5G',2021,'5G',6.55,160.5,75.7,6.8,'Snapdragon 778G','AMOLED 90Hz','rect-island','64MP Triple','left-punch','flat','side','Type-C','none','yes','bottom','4250 mAh / 33W','','#3a506b','right',true),
+  P('x11i','Xiaomi','T / Lite','Xiaomi 11i 5G',2022,'5G',6.67,163.7,76.2,8.3,'Dimensity 920','AMOLED 120Hz','rect-island','108MP Triple','center-punch','flat','side','Type-C','top','yes','top','5160 mAh / 67W','Xiaomi 11i HyperCharge','#1e3a5f','right',true),
+  P('x12p','Xiaomi','Number','Xiaomi 12 Pro 5G',2022,'5G',6.73,163.6,74.6,8.2,'Snapdragon 8 Gen 1','LTPO AMOLED 120Hz','rect-island','50MP Triple','center-punch','curved','in-display','Type-C','none','yes','bottom','4600 mAh / 120W','','#2f3640','right',true),
+  P('x13p','Xiaomi','Number','Xiaomi 13 Pro 5G',2023,'5G',6.73,162.9,74.6,8.4,'Snapdragon 8 Gen 2','LTPO AMOLED 120Hz','rect-island','50MP Triple','center-punch','curved','in-display','Type-C','none','yes','bottom','4820 mAh / 120W','','#22223b','right',true),
+  P('x14','Xiaomi','Number','Xiaomi 14 5G',2024,'5G',6.36,152.8,71.5,8.2,'Snapdragon 8 Gen 3','LTPO AMOLED 120Hz','rect-island','50MP Triple','center-punch','flat','in-display','Type-C','none','yes','bottom','4610 mAh / 90W','','#1b4332','right',true),
+  P('x14c','Xiaomi','Civi','Xiaomi 14 Civi 5G',2024,'5G',6.55,157.2,72.8,7.5,'Snapdragon 8s Gen 3','AMOLED 120Hz','circle-center','50MP Triple','pill-punch','curved','in-display','Type-C','none','yes','bottom','4700 mAh / 67W','','#264653','right',true),
+  P('x14u','Xiaomi','Number','Xiaomi 14 Ultra 5G',2024,'5G',6.73,161.4,75.3,9.2,'Snapdragon 8 Gen 3','LTPO AMOLED 120Hz','circle-center','50MP Quad','center-punch','curved','in-display','Type-C','none','yes','bottom','5000 mAh / 90W','','#1f2421','right',true),
+  P('x15','Xiaomi','Number','Xiaomi 15 5G',2025,'5G',6.36,152.3,71.2,8.1,'Snapdragon 8 Elite','LTPO AMOLED 120Hz','rect-island','50MP Triple','center-punch','flat','in-display','Type-C','none','yes','bottom','5240 mAh / 90W','','#2d3748','right',true),
+  P('x15u','Xiaomi','Number','Xiaomi 15 Ultra 5G',2025,'5G',6.73,161.3,75.3,9.4,'Snapdragon 8 Elite','LTPO AMOLED 120Hz','circle-center','200MP Quad','center-punch','curved','in-display','Type-C','none','yes','bottom','5410 mAh / 90W','','#1a1d20','right',true),
+  P('pf7p','POCO','F Series','POCO F7 Pro 5G',2025,'5G',6.67,160.3,75.0,8.1,'Snapdragon 8 Gen 3','AMOLED 120Hz','circle-center','50MP Dual','center-punch','flat','in-display','Type-C','none','yes','bottom','6000 mAh / 90W','','#243447','right',true),
+  P('x17u','Xiaomi','Number','Xiaomi 17 Ultra 5G',2026,'5G',6.90,162.9,77.6,8.3,'Snapdragon 8 Elite Gen 5','LTPO AMOLED 120Hz','circle-center','200MP Quad','center-punch','flat','in-display','Type-C','none','yes','bottom','6000 mAh / 90W','','#1c1f24','right',true),
+
+  // -------------------- SAMSUNG GALAXY (2019–2026) --------------------
+  P('sa12','Samsung','A Series','Samsung Galaxy A12',2020,'4G',6.50,164.0,75.8,8.9,'Helio P35','PLS LCD 60Hz','rect-island','48MP Quad','waterdrop','flat','side','Type-C','bottom','no','left','5000 mAh / 15W','Galaxy M12, F12','#1f2a44','right',false),
+  P('sa13','Samsung','A Series','Samsung Galaxy A13',2022,'4G',6.60,165.1,76.4,8.8,'Exynos 850','PLS LCD 60Hz','dual-ring','50MP Quad','waterdrop','flat','side','Type-C','bottom','no','left','5000 mAh / 15W','Galaxy F13, M13','#243447','right',false),
+  P('sa14_5g','Samsung','A Series','Samsung Galaxy A14 5G',2023,'5G',6.60,167.7,78.0,9.1,'Exynos 1330','PLS LCD 90Hz','vertical-left','50MP Triple','waterdrop','flat','side','Type-C','bottom','no','left','5000 mAh / 15W','Galaxy M14 5G, F14 5G','#2d3748','right',false),
+  P('sa15_5g','Samsung','A Series','Samsung Galaxy A15 5G',2024,'5G',6.50,160.1,76.8,8.4,'Dimensity 6100+','Super AMOLED 90Hz','vertical-left','50MP Triple','waterdrop','flat','side','Type-C','bottom','no','left','5000 mAh / 25W','Galaxy M15 5G, F15 5G','#1e3a5f','right',false),
+  P('sm15','Samsung','M / F Series','Samsung Galaxy M15 5G',2024,'5G',6.50,160.1,76.8,9.3,'Dimensity 6100+','Super AMOLED 90Hz','vertical-left','50MP Triple','waterdrop','flat','side','Type-C','bottom','no','left','6000 mAh / 25W','Galaxy A15 5G, F15 5G','#264653','right',false),
+  P('sf15','Samsung','M / F Series','Samsung Galaxy F15 5G',2024,'5G',6.50,160.1,76.8,9.3,'Dimensity 6100+','Super AMOLED 90Hz','vertical-left','50MP Triple','waterdrop','flat','side','Type-C','bottom','no','left','6000 mAh / 25W','Galaxy A15 5G, M15 5G','#3d405b','right',false),
+  P('sa16_5g','Samsung','A Series','Samsung Galaxy A16 5G',2024,'5G',6.70,164.4,77.9,7.9,'Exynos 1330 / D6300','Super AMOLED 90Hz','vertical-left','50MP Triple','waterdrop','flat','side','Type-C','none','no','left','5000 mAh / 25W','Galaxy A16 4G','#1f3a52','right',false),
+  P('sa23','Samsung','A Series','Samsung Galaxy A23',2022,'4G',6.60,165.4,76.9,8.4,'Snapdragon 680','PLS LCD 90Hz','rect-island','50MP Quad','waterdrop','flat','side','Type-C','bottom','no','left','5000 mAh / 25W','Galaxy M23, F23','#2f3e46','right',false),
+  P('sa25','Samsung','A Series','Samsung Galaxy A25 5G',2023,'5G',6.50,161.0,76.5,8.3,'Exynos 1280','Super AMOLED 120Hz','vertical-left','50MP Triple','waterdrop','flat','side','Type-C','bottom','no','left','5000 mAh / 25W','','#1d3557','right',true),
+  P('sa32','Samsung','A Series','Samsung Galaxy A32',2021,'4G',6.40,158.9,73.6,8.4,'Helio G80','Super AMOLED 90Hz','vertical-left','64MP Quad','waterdrop','flat','in-display','Type-C','bottom','no','left','5000 mAh / 15W','','#343a40','right',false),
+  P('sa33','Samsung','A Series','Samsung Galaxy A33 5G',2022,'5G',6.40,159.7,74.0,8.1,'Exynos 1280','Super AMOLED 90Hz','rect-island','48MP Quad','waterdrop','flat','in-display','Type-C','none','no','top','5000 mAh / 25W','','#2c3e50','right',true),
+  P('sa34','Samsung','A Series','Samsung Galaxy A34 5G',2023,'5G',6.60,161.3,78.1,8.2,'Dimensity 1080','Super AMOLED 120Hz','vertical-left','48MP Triple','waterdrop','flat','in-display','Type-C','none','no','top','5000 mAh / 25W','','#1b4332','right',true),
+  P('sa35','Samsung','A Series','Samsung Galaxy A35 5G',2024,'5G',6.60,161.7,78.0,8.2,'Exynos 1380','Super AMOLED 120Hz','vertical-left','50MP Triple','center-punch','flat','in-display','Type-C','none','no','top','5000 mAh / 25W','Galaxy A54 (near)','#264653','right',true),
+  P('sa51','Samsung','A Series','Samsung Galaxy A51',2019,'4G',6.50,158.5,73.6,7.9,'Exynos 9611','Super AMOLED 60Hz','rect-island','48MP Quad','center-punch','flat','in-display','Type-C','bottom','no','left','4000 mAh / 15W','','#2b2d42','right',false),
+  P('sa52','Samsung','A Series','Samsung Galaxy A52',2021,'4G',6.50,159.9,75.1,8.4,'Snapdragon 720G','Super AMOLED 90Hz','rect-island','64MP Quad','center-punch','flat','in-display','Type-C','bottom','no','top','4500 mAh / 25W','Galaxy A52s 5G','#2a3d45','right',true),
+  P('sa53','Samsung','A Series','Samsung Galaxy A53 5G',2022,'5G',6.50,159.6,74.8,8.1,'Exynos 1280','Super AMOLED 120Hz','rect-island','64MP Quad','center-punch','flat','in-display','Type-C','none','no','bottom','5000 mAh / 25W','','#22333b','right',true),
+  P('sa54','Samsung','A Series','Samsung Galaxy A54 5G',2023,'5G',6.40,158.2,76.7,8.2,'Exynos 1380','Super AMOLED 120Hz','vertical-left','50MP Triple','center-punch','flat','in-display','Type-C','none','no','top','5000 mAh / 25W','','#1b4332','right',true),
+  P('sa55','Samsung','A Series','Samsung Galaxy A55 5G',2024,'5G',6.60,161.1,77.4,8.2,'Exynos 1480','Super AMOLED 120Hz','vertical-left','50MP Triple','center-punch','flat','in-display','Type-C','none','no','top','5000 mAh / 25W','','#2b2d42','right',true),
+  P('sa56','Samsung','A Series','Samsung Galaxy A56 5G',2025,'5G',6.70,162.2,77.5,7.4,'Exynos 1580','Super AMOLED 120Hz','vertical-left','50MP Triple','center-punch','flat','in-display','Type-C','none','no','bottom','5000 mAh / 45W','','#283845','right',true),
+  P('sm21','Samsung','M / F Series','Samsung Galaxy M21',2020,'4G',6.40,159.0,75.1,8.9,'Exynos 9611','Super AMOLED 60Hz','rect-island','48MP Triple','waterdrop','flat','rear','Type-C','bottom','no','left','6000 mAh / 15W','Galaxy M31, M30s','#1d3557','right',false),
+  P('sm31','Samsung','M / F Series','Samsung Galaxy M31',2020,'4G',6.40,159.2,75.1,8.9,'Exynos 9611','Super AMOLED 60Hz','rect-island','64MP Quad','waterdrop','flat','rear','Type-C','bottom','no','left','6000 mAh / 15W','Galaxy M21, F41','#1e3f4d','right',false),
+  P('sm34','Samsung','M / F Series','Samsung Galaxy M34 5G',2023,'5G',6.50,161.7,77.2,8.8,'Exynos 1280','Super AMOLED 120Hz','vertical-left','50MP Triple','waterdrop','flat','side','Type-C','bottom','no','left','6000 mAh / 25W','Galaxy F34 5G','#2d4059','right',false),
+  P('ss21fe','Samsung','S Series','Samsung Galaxy S21 FE 5G',2022,'5G',6.40,155.7,74.5,7.9,'Exynos 2100 / SD888','Dynamic AMOLED 120Hz','vertical-left','12MP Triple','center-punch','flat','in-display','Type-C','none','no','bottom','4500 mAh / 25W','','#343a40','right',true),
+  P('ss23','Samsung','S Series','Samsung Galaxy S23 5G',2023,'5G',6.10,146.3,70.9,7.6,'Snapdragon 8 Gen 2','Dynamic AMOLED 120Hz','vertical-left','50MP Triple','center-punch','flat','in-display','Type-C','none','no','bottom','3900 mAh / 25W','','#2f3e46','right',true),
+  P('ss23u','Samsung','S Series','Samsung Galaxy S23 Ultra',2023,'5G',6.80,163.4,78.1,8.9,'Snapdragon 8 Gen 2','Dynamic AMOLED 120Hz','vertical-left','200MP Quad','center-punch','curved','in-display','Type-C','none','no','bottom','5000 mAh / 45W','','#1b4332','left',true),
+  P('ss24','Samsung','S Series','Samsung Galaxy S24 5G',2024,'5G',6.20,147.0,70.6,7.6,'Exynos 2400','Dynamic AMOLED 120Hz','vertical-left','50MP Triple','center-punch','flat','in-display','Type-C','none','no','bottom','4000 mAh / 25W','Galaxy S25 (near)','#2b2d42','right',true),
+  P('ss24fe','Samsung','S Series','Samsung Galaxy S24 FE 5G',2024,'5G',6.70,162.0,77.3,8.0,'Exynos 2400e','Dynamic AMOLED 120Hz','vertical-left','50MP Triple','center-punch','flat','in-display','Type-C','none','no','top','4700 mAh / 25W','','#1d3557','right',true),
+  P('ss24u','Samsung','S Series','Samsung Galaxy S24 Ultra',2024,'5G',6.80,162.3,79.0,8.6,'Snapdragon 8 Gen 3','Dynamic AMOLED 120Hz','vertical-left','200MP Quad','center-punch','flat','in-display','Type-C','none','no','bottom','5000 mAh / 45W','','#343a40','left',true),
+  P('ss25','Samsung','S Series','Samsung Galaxy S25 5G',2025,'5G',6.20,146.9,70.5,7.2,'Snapdragon 8 Elite','Dynamic AMOLED 120Hz','vertical-left','50MP Triple','center-punch','flat','in-display','Type-C','none','no','bottom','4000 mAh / 25W','Galaxy S24 (near)','#264653','right',true),
+  P('ss25u','Samsung','S Series','Samsung Galaxy S25 Ultra',2025,'5G',6.90,162.8,77.6,8.2,'Snapdragon 8 Elite','Dynamic AMOLED 120Hz','vertical-left','200MP Quad','center-punch','flat','in-display','Type-C','none','no','bottom','5000 mAh / 45W','','#1e293b','left',true),
+
+  // -------------------- VIVO (2019–2026) --------------------
+  P('vy12','Vivo','Y Series','vivo Y12',2019,'4G',6.35,159.4,76.8,8.9,'Helio P22','IPS LCD 60Hz','vertical-left','13MP Triple','waterdrop','flat','rear','Micro-USB','bottom','no','left','5000 mAh / 10W','vivo Y15, Y17','#1d3557','right',false),
+  P('vy20','Vivo','Y Series','vivo Y20',2020,'4G',6.51,164.4,76.3,8.4,'Snapdragon 460','IPS LCD 60Hz','rect-island','13MP Triple','waterdrop','flat','side','Micro-USB','bottom','no','left','5000 mAh / 18W','vivo Y12s, Y20i, Y20G','#264653','right',false),
+  P('vy21','Vivo','Y Series','vivo Y21',2021,'4G',6.51,164.3,76.1,8.0,'Helio P35','IPS LCD 60Hz','rect-island','13MP Dual','waterdrop','flat','side','Type-C','bottom','no','top','5000 mAh / 18W','vivo Y21T, Y33s','#22333b','right',false),
+  P('vy22','Vivo','Y Series','vivo Y22',2022,'4G',6.55,164.3,76.1,8.4,'Helio G70','IPS LCD 60Hz','rect-island','50MP Dual','waterdrop','flat','side','Type-C','bottom','no','top','5000 mAh / 18W','vivo Y16 (near)','#283845','right',false),
+  P('vy27','Vivo','Y Series','vivo Y27',2023,'4G',6.64,164.1,76.2,8.1,'Helio G85','IPS LCD 60Hz','rect-island','50MP Dual','waterdrop','flat','side','Type-C','bottom','no','top','5000 mAh / 44W','vivo T2x / Y36','#1e3a5f','right',false),
+  P('vy28s','Vivo','Y Series','vivo Y28s 5G',2024,'5G',6.56,163.6,75.6,8.4,'Dimensity 6300','IPS LCD 90Hz','rect-island','50MP Dual','waterdrop','flat','side','Type-C','bottom','no','top','5000 mAh / 15W','','#2f3e46','right',false),
+  P('vy35','Vivo','Y Series','vivo Y35',2022,'4G',6.58,164.3,76.1,8.3,'Snapdragon 680','IPS LCD 90Hz','rect-island','50MP Triple','waterdrop','flat','side','Type-C','bottom','no','top','5000 mAh / 44W','vivo T1 44W / Y21','#2a4d5c','right',false),
+  P('vt1_5g','Vivo','T Series','vivo T1 5G',2022,'5G',6.58,164.0,75.8,8.3,'Snapdragon 695','IPS LCD 120Hz','rect-island','50MP Triple','waterdrop','flat','side','Type-C','bottom','no','top','5000 mAh / 18W','iQOO Z6 5G','#1d3557','right',false),
+  P('vt2x','Vivo','T Series','vivo T2x 5G',2023,'5G',6.58,164.1,75.6,8.2,'Dimensity 6020','IPS LCD 60Hz','dual-ring','50MP Dual','waterdrop','flat','side','Type-C','bottom','no','top','5000 mAh / 18W','vivo Y56 5G','#2d4059','right',false),
+  P('vt3_5g','Vivo','T Series','vivo T3 5G',2024,'5G',6.67,163.2,75.8,7.8,'Dimensity 7200','AMOLED 120Hz','rect-island','50MP Dual','center-punch','flat','in-display','Type-C','none','no','bottom','5000 mAh / 44W','iQOO Z9 5G','#22333b','right',true),
+  P('vt3x','Vivo','T Series','vivo T3x 5G',2024,'5G',6.72,165.7,76.0,8.0,'Snapdragon 6 Gen 1','IPS LCD 120Hz','circle-center','50MP Dual','center-punch','flat','side','Type-C','bottom','no','top','6000 mAh / 44W','iQOO Z9x 5G','#1e3f4d','right',true),
+  P('vt3u','Vivo','T Series','vivo T3 Ultra 5G',2024,'5G',6.78,164.2,74.9,7.6,'Dimensity 9200+','AMOLED 120Hz','vertical-left','50MP Dual','center-punch','curved','in-display','Type-C','none','no','bottom','5500 mAh / 80W','vivo V40, V40 Pro','#1b4332','right',true),
+  P('vt4x','Vivo','T Series','vivo T4x 5G',2025,'5G',6.72,165.7,76.3,8.1,'Dimensity 7300','IPS LCD 120Hz','vertical-left','50MP Dual','center-punch','flat','side','Type-C','none','yes','bottom','6500 mAh / 44W','iQOO Z10x 5G','#2a3d45','right',true),
+  P('vv21','Vivo','V Series','vivo V21 5G',2021,'5G',6.44,159.7,73.9,7.3,'Dimensity 800U','AMOLED 90Hz','rect-island','64MP Triple','waterdrop','flat','in-display','Type-C','none','no','bottom','4000 mAh / 33W','vivo V20 / V21e','#2b2d42','right',false),
+  P('vv23','Vivo','V Series','vivo V23 5G',2022,'5G',6.44,157.2,72.4,7.4,'Dimensity 920','AMOLED 90Hz','rect-island','64MP Triple','wide-notch','flat','in-display','Type-C','none','no','bottom','4200 mAh / 44W','','#3d405b','right',false),
+  P('vv25','Vivo','V Series','vivo V25 5G',2022,'5G',6.44,159.2,74.2,7.8,'Dimensity 900','AMOLED 90Hz','rect-island','64MP Triple','waterdrop','flat','in-display','Type-C','none','no','bottom','4500 mAh / 44W','','#264653','right',false),
+  P('vv27','Vivo','V Series','vivo V27 5G',2023,'5G',6.78,164.1,74.8,7.4,'Dimensity 7200','AMOLED 120Hz','rect-island','50MP Triple','center-punch','curved','in-display','Type-C','none','no','bottom','4600 mAh / 66W','vivo V27 Pro','#1e3a5f','right',false),
+  P('vv29','Vivo','V Series','vivo V29 5G',2023,'5G',6.78,164.2,74.4,7.5,'Snapdragon 778G','AMOLED 120Hz','rect-island','50MP Triple','center-punch','curved','in-display','Type-C','none','no','bottom','4600 mAh / 80W','vivo V29 Pro','#2c3e50','right',false),
+  P('vv30','Vivo','V Series','vivo V30 5G',2024,'5G',6.78,164.4,75.1,7.5,'Snapdragon 7 Gen 3','AMOLED 120Hz','rect-island','50MP Dual','center-punch','curved','in-display','Type-C','none','no','bottom','5000 mAh / 80W','vivo V30 Pro','#1f4e5f','right',false),
+  P('vv40','Vivo','V Series','vivo V40 5G',2024,'5G',6.78,164.2,75.0,7.6,'Snapdragon 7 Gen 3','AMOLED 120Hz','vertical-left','50MP Dual','center-punch','curved','in-display','Type-C','none','no','bottom','5500 mAh / 80W','vivo V40 Pro, T3 Ultra','#283845','right',true),
+  P('vv40p','Vivo','V Series','vivo V40 Pro 5G',2024,'5G',6.78,164.4,75.1,7.6,'Dimensity 9200+','AMOLED 120Hz','vertical-left','50MP Triple','center-punch','curved','in-display','Type-C','none','no','bottom','5500 mAh / 80W','vivo V40, T3 Ultra','#1f2a44','right',true),
+
+  // -------------------- OPPO (2018–2026) --------------------
+  P('oa3s','Oppo','A Series','Oppo A3s',2018,'4G',6.20,156.2,75.6,8.2,'Snapdragon 450','IPS LCD 60Hz','vertical-left','13MP Dual','wide-notch','flat','none','Micro-USB','bottom','no','left','4230 mAh / 10W','Oppo A5 (2018)','#3b1d36','right',false),
+  P('oa5s','Oppo','A Series','Oppo A5s',2019,'4G',6.20,155.9,75.4,8.2,'Helio P35','IPS LCD 60Hz','vertical-left','13MP Dual','waterdrop','flat','rear','Micro-USB','bottom','no','left','4230 mAh / 10W','Oppo A7, A12','#1e3a5f','right',false),
+  P('oa15','Oppo','A Series','Oppo A15',2020,'4G',6.52,164.0,75.4,7.9,'Helio P35','IPS LCD 60Hz','rect-island','13MP Triple','waterdrop','flat','rear','Micro-USB','bottom','no','left','4230 mAh / 10W','Oppo A15s','#264653','right',false),
+  P('oa16','Oppo','A Series','Oppo A16',2021,'4G',6.52,163.8,75.6,8.4,'Helio G35','IPS LCD 60Hz','rect-island','13MP Triple','waterdrop','flat','side','Type-C','bottom','no','left','5000 mAh / 10W','Oppo A16s, A54s','#22333b','right',false),
+  P('oa17','Oppo','A Series','Oppo A17',2022,'4G',6.56,164.2,75.6,8.3,'Helio G35','IPS LCD 60Hz','dual-ring','50MP Dual','waterdrop','flat','side','Micro-USB','bottom','no','left','5000 mAh / 10W','Oppo A17k, A38','#2a3d45','right',false),
+  P('oa38','Oppo','A Series','Oppo A38',2023,'4G',6.56,163.7,75.0,8.2,'Helio G85','IPS LCD 90Hz','dual-ring','50MP Dual','waterdrop','flat','side','Type-C','bottom','no','left','5000 mAh / 33W','Oppo A18, A58 (near)','#2f3e46','right',false),
+  P('oa53','Oppo','A Series','Oppo A53',2020,'4G',6.50,163.9,75.1,8.4,'Snapdragon 460','IPS LCD 90Hz','rect-island','13MP Triple','left-punch','flat','rear','Type-C','bottom','no','left','5000 mAh / 18W','Oppo A53s','#1d3557','right',true),
+  P('oa54','Oppo','A Series','Oppo A54',2021,'4G',6.51,163.6,75.7,8.4,'Helio P35','IPS LCD 60Hz','rect-island','13MP Triple','left-punch','flat','side','Type-C','bottom','no','left','5000 mAh / 18W','','#2c3e50','right',false),
+  P('oa57','Oppo','A Series','Oppo A57',2022,'4G',6.56,163.7,75.0,8.0,'Helio G35','IPS LCD 60Hz','rect-island','13MP Dual','waterdrop','flat','side','Type-C','bottom','no','left','5000 mAh / 33W','Oppo A77','#1b4332','right',true),
+  P('oa59','Oppo','A Series','Oppo A59 5G',2023,'5G',6.56,163.8,75.1,8.1,'Dimensity 6020','IPS LCD 90Hz','dual-ring','13MP Dual','waterdrop','flat','side','Type-C','bottom','no','left','5000 mAh / 33W','Oppo A38 (near)','#343a40','right',false),
+  P('oa78','Oppo','A Series','Oppo A78 5G',2023,'5G',6.56,163.8,75.1,8.0,'Dimensity 700','IPS LCD 90Hz','dual-ring','50MP Dual','waterdrop','flat','side','Type-C','bottom','no','left','5000 mAh / 33W','Oppo A59 5G','#283845','right',true),
+  P('oa3x','Oppo','A Series','Oppo A3x 4G',2024,'4G',6.67,165.8,76.1,7.7,'Snapdragon 6s Gen 1','IPS LCD 90Hz','vertical-left','8MP Dual','center-punch','flat','side','Type-C','bottom','no','left','5100 mAh / 45W','Oppo K12x 5G, A3 5G','#2d4059','right',false),
+  P('ok12x','Oppo','F / K Series','Oppo K12x 5G',2024,'5G',6.67,165.7,76.0,7.7,'Dimensity 6300','IPS LCD 120Hz','vertical-left','32MP Dual','center-punch','flat','side','Type-C','bottom','no','left','5100 mAh / 45W','Oppo A3x, A3 Pro','#264653','right',false),
+  P('of19p','Oppo','F / K Series','Oppo F19 Pro',2021,'4G',6.43,160.1,73.2,7.8,'Helio P95','AMOLED 60Hz','rect-island','48MP Quad','left-punch','flat','in-display','Type-C','bottom','no','left','4310 mAh / 30W','Oppo F19, F19s','#2b2d42','right',false),
+  P('of21p','Oppo','F / K Series','Oppo F21 Pro',2022,'4G',6.43,159.9,73.2,7.5,'Snapdragon 680','AMOLED 90Hz','rect-island','64MP Triple','left-punch','flat','in-display','Type-C','bottom','no','left','4500 mAh / 33W','Oppo F21s Pro','#3d405b','right',false),
+  P('of25p','Oppo','F / K Series','Oppo F25 Pro 5G',2024,'5G',6.70,161.1,74.7,7.5,'Dimensity 7050','AMOLED 120Hz','dual-ring','64MP Triple','center-punch','flat','in-display','Type-C','none','no','bottom','5000 mAh / 67W','','#1e3a5f','right',false),
+  P('of27','Oppo','F / K Series','Oppo F27 5G',2024,'5G',6.67,163.1,75.8,7.7,'Dimensity 6300','AMOLED 120Hz','circle-center','50MP Dual','center-punch','flat','in-display','Type-C','none','no','bottom','5000 mAh / 45W','','#2a4d5c','right',true),
+  P('oreno8','Oppo','Reno Series','Oppo Reno 8 5G',2022,'5G',6.40,160.0,73.4,7.7,'Dimensity 1300','AMOLED 90Hz','rect-island','50MP Triple','left-punch','flat','in-display','Type-C','none','no','bottom','4500 mAh / 80W','','#22333b','right',false),
+  P('oreno10','Oppo','Reno Series','Oppo Reno 10 5G',2023,'5G',6.70,162.4,74.2,8.0,'Dimensity 7050','AMOLED 120Hz','rect-island','64MP Triple','center-punch','curved','in-display','Type-C','none','yes','top','5000 mAh / 67W','','#1f3a52','right',true),
+  P('oreno11','Oppo','Reno Series','Oppo Reno 11 5G',2024,'5G',6.70,162.4,74.3,8.0,'Dimensity 7050','AMOLED 120Hz','rect-island','50MP Triple','center-punch','curved','in-display','Type-C','none','yes','top','5000 mAh / 67W','Oppo Reno 10 5G','#1b4332','right',true),
+  P('oreno12','Oppo','Reno Series','Oppo Reno 12 5G',2024,'5G',6.70,161.4,74.1,7.6,'Dimensity 7300 Energy','AMOLED 120Hz','rect-island','50MP Triple','center-punch','curved','in-display','Type-C','none','yes','bottom','5000 mAh / 80W','','#2c3e50','right',true),
+
+  // -------------------- REALME (2019–2026) --------------------
+  P('rmc11','Realme','C Series','Realme C11',2020,'4G',6.50,164.4,75.9,9.1,'Helio G35','IPS LCD 60Hz','rect-island','13MP Dual','waterdrop','flat','none','Micro-USB','bottom','no','left','5000 mAh / 10W','Realme C12, C15','#283845','right',false),
+  P('rmc21','Realme','C Series','Realme C21',2021,'4G',6.50,165.2,76.4,8.9,'Helio G35','IPS LCD 60Hz','rect-island','13MP Triple','waterdrop','flat','rear','Micro-USB','bottom','no','left','5000 mAh / 10W','Realme C20, C21Y','#1d3557','right',false),
+  P('rmc25','Realme','C Series','Realme C25',2021,'4G',6.50,164.5,75.9,9.6,'Helio G70','IPS LCD 60Hz','rect-island','13MP Triple','waterdrop','flat','rear','Type-C','bottom','no','left','6000 mAh / 18W','Realme C25s, Narzo 50A','#264653','right',false),
+  P('rmc33','Realme','C Series','Realme C33',2022,'4G',6.50,164.2,75.7,8.3,'Unisoc T612','IPS LCD 60Hz','dual-ring','50MP Dual','waterdrop','flat','side','Micro-USB','bottom','no','left','5000 mAh / 10W','','#2a3d45','right',false),
+  P('rmc35','Realme','C Series','Realme C35',2022,'4G',6.60,164.4,75.6,8.1,'Unisoc T616','IPS LCD 60Hz','rect-island','50MP Triple','waterdrop','flat','side','Type-C','bottom','no','left','5000 mAh / 18W','Realme Narzo 50A Prime','#1b4332','right',false),
+  P('rmc51','Realme','C Series','Realme C51',2023,'4G',6.74,167.2,76.7,8.0,'Unisoc T612','IPS LCD 90Hz','dual-ring','50MP Dual','waterdrop','flat','side','Type-C','bottom','no','left','5000 mAh / 33W','Realme C53, Narzo N53','#2f3e46','right',false),
+  P('rmc53','Realme','C Series','Realme C53',2023,'4G',6.74,167.3,76.7,7.5,'Unisoc T612','IPS LCD 90Hz','dual-ring','108MP Dual','waterdrop','flat','side','Type-C','bottom','no','left','5000 mAh / 18W','Realme C51, Narzo N53','#3a3022','right',false),
+  P('rmc55','Realme','C Series','Realme C55',2023,'4G',6.72,165.6,75.9,7.9,'Helio G88','IPS LCD 90Hz','dual-ring','64MP Dual','center-punch','flat','side','Type-C','bottom','no','left','5000 mAh / 33W','Realme Narzo N55','#22333b','right',false),
+  P('rmc65','Realme','C Series','Realme C65 5G',2024,'5G',6.67,165.6,76.1,7.9,'Dimensity 6300','IPS LCD 120Hz','circle-center','50MP Dual','center-punch','flat','side','Type-C','bottom','no','left','5000 mAh / 15W','Realme Narzo N65 5G','#264653','right',false),
+  P('rmc67','Realme','C Series','Realme C67 5G',2023,'5G',6.72,165.7,76.0,7.9,'Dimensity 6100+','IPS LCD 120Hz','circle-center','50MP Dual','center-punch','flat','side','Type-C','bottom','no','left','5000 mAh / 33W','Realme 11x 5G, Narzo 60x','#1b4332','right',false),
+  P('rm5','Realme','Number','Realme 5',2019,'4G',6.50,164.4,75.6,9.3,'Snapdragon 665','IPS LCD 60Hz','vertical-left','12MP Quad','waterdrop','flat','rear','Micro-USB','bottom','no','left','5000 mAh / 10W','Realme 5i, 5s','#1d3557','right',false),
+  P('rm6','Realme','Number','Realme 6',2020,'4G',6.50,162.1,74.8,8.9,'Helio G90T','IPS LCD 90Hz','vertical-left','64MP Quad','left-punch','flat','side','Type-C','bottom','no','left','4300 mAh / 30W','Realme 6i, Narzo 10','#2b2d42','right',false),
+  P('rm7','Realme','Number','Realme 7',2020,'4G',6.50,162.3,75.4,9.4,'Helio G95','IPS LCD 90Hz','rect-island','64MP Quad','left-punch','flat','side','Type-C','bottom','no','left','5000 mAh / 30W','Narzo 20 Pro, Narzo 30','#2c3e50','right',false),
+  P('rm8','Realme','Number','Realme 8',2021,'4G',6.40,160.6,73.9,8.0,'Helio G95','AMOLED 60Hz','rect-island','64MP Quad','left-punch','flat','in-display','Type-C','bottom','no','left','5000 mAh / 30W','Realme 8 Pro','#343a40','right',false),
+  P('rm9_5g','Realme','Number','Realme 9 5G',2022,'5G',6.50,162.5,74.8,8.5,'Dimensity 810','IPS LCD 90Hz','rect-island','48MP Triple','left-punch','flat','side','Type-C','bottom','no','left','5000 mAh / 18W','','#243447','right',false),
+  P('rm10p','Realme','Number','Realme 10 Pro 5G',2022,'5G',6.72,163.7,74.2,8.1,'Snapdragon 695','IPS LCD 120Hz','dual-ring','108MP Dual','center-punch','flat','side','Type-C','bottom','no','left','5000 mAh / 33W','','#283845','right',true),
+  P('rm11p','Realme','Number','Realme 11 Pro 5G',2023,'5G',6.70,161.7,73.9,8.2,'Dimensity 7050','AMOLED 120Hz','circle-center','100MP Dual','center-punch','curved','in-display','Type-C','none','no','bottom','5000 mAh / 67W','Realme 11 Pro+, 12 Pro','#3a3022','right',true),
+  P('rm12_5g','Realme','Number','Realme 12 5G',2024,'5G',6.72,165.6,76.1,7.7,'Dimensity 6100+','IPS LCD 120Hz','circle-center','108MP Dual','center-punch','flat','side','Type-C','bottom','no','left','5000 mAh / 45W','Realme C67 5G, 11x 5G','#2d4059','right',true),
+  P('rm12pp','Realme','Number','Realme 12 Pro+ 5G',2024,'5G',6.70,161.5,74.0,8.8,'Snapdragon 7s Gen 2','AMOLED 120Hz','circle-center','50MP Triple','center-punch','curved','in-display','Type-C','none','no','bottom','5000 mAh / 67W','Realme 12 Pro, P1 Pro','#1e3f4d','right',true),
+  P('rm13p','Realme','Number','Realme 13 Pro 5G',2024,'5G',6.70,161.3,73.9,8.2,'Snapdragon 7s Gen 2','AMOLED 120Hz','circle-center','50MP Dual','center-punch','curved','in-display','Type-C','none','no','bottom','5200 mAh / 45W','Realme 13 Pro+ 5G','#2c3e50','right',true),
+  P('rmp1','Realme','P / Narzo','Realme P1 5G',2024,'5G',6.67,163.0,75.5,8.0,'Dimensity 7050','AMOLED 120Hz','circle-center','50MP Dual','center-punch','flat','in-display','Type-C','bottom','no','bottom','5000 mAh / 45W','Realme Narzo 70 5G','#1b4332','right',true),
+  P('rmp1p','Realme','P / Narzo','Realme P1 Pro 5G',2024,'5G',6.70,161.5,74.0,8.4,'Snapdragon 6 Gen 1','AMOLED 120Hz','circle-center','50MP Dual','center-punch','curved','in-display','Type-C','none','no','bottom','5000 mAh / 45W','Realme 12 Pro 5G','#1e3a5f','right',true),
+  P('rmn70p','Realme','P / Narzo','Realme Narzo 70 Pro 5G',2024,'5G',6.67,163.0,75.5,8.0,'Dimensity 7050','AMOLED 120Hz','circle-center','50MP Triple','center-punch','flat','in-display','Type-C','bottom','no','bottom','5000 mAh / 67W','Realme P1 5G, 12+ 5G','#264653','right',true),
+
+  // -------------------- APPLE iPHONE (2018–2026) --------------------
+  P('ipxr','Apple','iPhone','Apple iPhone XR',2018,'4G',6.10,150.9,75.7,8.3,'Apple A12 Bionic','Liquid Retina LCD 60Hz','single','12MP Single','wide-notch','flat','none','Lightning','none','no','left','2942 mAh / 15W','iPhone 11 (same glass)','#1e3a5f','right',true),
+  P('ip11','Apple','iPhone','Apple iPhone 11',2019,'4G',6.10,150.9,75.7,8.3,'Apple A13 Bionic','Liquid Retina LCD 60Hz','rect-island','12MP Dual','wide-notch','flat','none','Lightning','none','no','left','3110 mAh / 18W','iPhone XR (same glass)','#2f3e46','right',true),
+  P('ip11p','Apple','Pro','Apple iPhone 11 Pro',2019,'4G',5.80,144.0,71.4,8.1,'Apple A13 Bionic','OLED 60Hz','rect-island','12MP Triple','wide-notch','flat','none','Lightning','none','no','left','3046 mAh / 18W','iPhone X / XS (glass)','#2b2d42','right',true),
+  P('ip11pm','Apple','Pro','Apple iPhone 11 Pro Max',2019,'4G',6.50,158.0,77.8,8.1,'Apple A13 Bionic','OLED 60Hz','rect-island','12MP Triple','wide-notch','flat','none','Lightning','none','no','left','3969 mAh / 18W','iPhone XS Max (glass)','#1b4332','right',true),
+  P('ip12','Apple','iPhone','Apple iPhone 12',2020,'5G',6.10,146.7,71.5,7.4,'Apple A14 Bionic','OLED 60Hz','rect-island','12MP Dual','wide-notch','flat','none','Lightning','none','no','left','2815 mAh / 20W','iPhone 12 Pro (glass)','#1d3557','right',true),
+  P('ip12p','Apple','Pro','Apple iPhone 12 Pro',2020,'5G',6.10,146.7,71.5,7.4,'Apple A14 Bionic','OLED 60Hz','rect-island','12MP Triple','wide-notch','flat','none','Lightning','none','no','left','2815 mAh / 20W','iPhone 12 (glass)','#343a40','right',true),
+  P('ip13','Apple','iPhone','Apple iPhone 13',2021,'5G',6.10,146.7,71.5,7.7,'Apple A15 Bionic','OLED 60Hz','rect-island','12MP Dual','wide-notch','flat','none','Lightning','none','no','left','3240 mAh / 20W','iPhone 13 Pro, 14 (glass)','#22333b','right',true),
+  P('ip13p','Apple','Pro','Apple iPhone 13 Pro',2021,'5G',6.10,146.7,71.5,7.7,'Apple A15 Bionic','OLED 120Hz','rect-island','12MP Triple','wide-notch','flat','none','Lightning','none','no','left','3095 mAh / 20W','iPhone 13, 14 (glass)','#2c3e50','right',true),
+  P('ip14','Apple','iPhone','Apple iPhone 14',2022,'5G',6.10,146.7,71.5,7.8,'Apple A15 Bionic','OLED 60Hz','rect-island','12MP Dual','wide-notch','flat','none','Lightning','none','no','left','3279 mAh / 20W','iPhone 13, 13 Pro (glass)','#1f3a52','right',true),
+  P('ip14pl','Apple','iPhone','Apple iPhone 14 Plus',2022,'5G',6.70,160.8,78.1,7.8,'Apple A15 Bionic','OLED 60Hz','rect-island','12MP Dual','wide-notch','flat','none','Lightning','none','no','left','4323 mAh / 20W','iPhone 13 Pro Max (glass)','#2b2d42','right',true),
+  P('ip14p','Apple','Pro','Apple iPhone 14 Pro',2022,'5G',6.10,147.5,71.5,7.9,'Apple A16 Bionic','OLED 120Hz','rect-island','48MP Triple','pill-punch','flat','none','Lightning','none','no','left','3200 mAh / 20W','','#2e294e','right',true),
+  P('ip14pm','Apple','Pro','Apple iPhone 14 Pro Max',2022,'5G',6.70,160.7,77.6,7.9,'Apple A16 Bionic','OLED 120Hz','rect-island','48MP Triple','pill-punch','flat','none','Lightning','none','no','left','4323 mAh / 20W','','#343a40','right',true),
+  P('ip15','Apple','iPhone','Apple iPhone 15',2023,'5G',6.10,147.6,71.6,7.8,'Apple A16 Bionic','OLED 60Hz','rect-island','48MP Dual','pill-punch','flat','none','Type-C','none','no','left','3349 mAh / 20W','iPhone 16 (glass)','#264653','right',true),
+  P('ip15p','Apple','Pro','Apple iPhone 15 Pro',2023,'5G',6.10,146.6,70.6,8.3,'Apple A17 Pro','OLED 120Hz','rect-island','48MP Triple','pill-punch','flat','none','Type-C','none','no','left','3274 mAh / 20W','','#2d3142','right',true),
+  P('ip15pm','Apple','Pro','Apple iPhone 15 Pro Max',2023,'5G',6.70,159.9,76.7,8.3,'Apple A17 Pro','OLED 120Hz','rect-island','48MP Triple','pill-punch','flat','none','Type-C','none','no','left','4441 mAh / 20W','','#343a40','right',true),
+  P('ip16','Apple','iPhone','Apple iPhone 16',2024,'5G',6.10,147.6,71.6,7.8,'Apple A18','OLED 60Hz','vertical-left','48MP Dual','pill-punch','flat','none','Type-C','none','no','left','3561 mAh / 25W','iPhone 15 (glass)','#1e3a5f','right',true),
+  P('ip16pl','Apple','iPhone','Apple iPhone 16 Plus',2024,'5G',6.70,160.9,77.8,7.8,'Apple A18','OLED 60Hz','vertical-left','48MP Dual','pill-punch','flat','none','Type-C','none','no','left','4674 mAh / 25W','iPhone 15 Plus (glass)','#2a4d5c','right',true),
+  P('ip16e','Apple','iPhone','Apple iPhone 16e',2025,'5G',6.10,146.7,71.5,7.8,'Apple A18','OLED 60Hz','single','48MP Single','wide-notch','flat','none','Type-C','none','no','left','4005 mAh / 20W','iPhone 13 / 14 (glass)','#2c3e50','right',true),
+  P('ip16p','Apple','Pro','Apple iPhone 16 Pro',2024,'5G',6.30,149.6,71.5,8.3,'Apple A18 Pro','OLED 120Hz','rect-island','48MP Triple','pill-punch','flat','none','Type-C','none','no','left','3582 mAh / 25W','iPhone 17 (near)','#343a40','right',true),
+  P('ip16pm','Apple','Pro','Apple iPhone 16 Pro Max',2024,'5G',6.90,163.0,77.6,8.3,'Apple A18 Pro','OLED 120Hz','rect-island','48MP Triple','pill-punch','flat','none','Type-C','none','no','left','4685 mAh / 25W','','#2f3640','right',true),
+  P('ip17','Apple','iPhone','Apple iPhone 17',2025,'5G',6.30,149.6,71.5,8.0,'Apple A19','OLED 120Hz','vertical-left','48MP Dual','pill-punch','flat','none','Type-C','none','no','left','3692 mAh / 25W','iPhone 16 Pro (near)','#3d405b','right',true),
+  P('ip17p','Apple','Pro','Apple iPhone 17 Pro',2025,'5G',6.30,150.0,71.9,8.8,'Apple A19 Pro','OLED 120Hz','wide-visor','48MP Triple','pill-punch','flat','none','Type-C','none','no','left','3988 mAh / 30W','','#1e293b','right',true),
+];
+
+const SIDES = [
+  { key: 'front', label: 'Front', short: 'Front' },
+  { key: 'back', label: 'Back', short: 'Back' },
+  { key: 'left', label: 'Left', short: 'Left' },
+  { key: 'right', label: 'Right', short: 'Right' },
+  { key: 'top', label: 'Top', short: 'Top' },
+  { key: 'bottom', label: 'Bottom', short: 'Bottom' },
+];
+
+const CAM_LABELS = {
+  'vertical-left': 'Vertical Left',
+  'dual-ring': 'Dual Ring',
+  'rect-island': 'Rect / Square',
+  'circle-center': 'Big Circle',
+  'wide-visor': 'Wide Bar',
+  'vertical-center': 'Center Strip',
+  'single': 'Single Lens',
+};
+const NOTCH_LABELS = {
+  'center-punch': 'Center Punch',
+  'left-punch': 'Left Punch',
+  'waterdrop': 'Waterdrop',
+  'wide-notch': 'Wide Notch',
+  'pill-punch': 'Pill Punch',
+  'full-popup': 'Full Screen',
+  'bezel': 'Classic Bezel',
+};
+const FP_LABELS = {
+  'side': 'Side FP',
+  'in-display': 'In-Display',
+  'rear': 'Rear FP',
+  'none': 'No FP',
+};
+
+// =========================================================================
+// STATE & INDEXEDDB PERSISTENCE
+// =========================================================================
+let db = null;
+let phones = [];
+let customPhones = {};
+let userNotes = {};
+let sidePhotos = {}; // key: `${phoneId}::${side}` => dataURL
+let photoCountMap = {}; // phoneId => count
+
+const state = {
+  mode: 'catalog', // catalog | visual | guard
+  brand: 'All',
+  series: 'All',
+  activePhoneId: null,
+  activeSide: 'front',
+  sideViewMode: 'diagram', // diagram | photo | split
+  refPhotoUrl: null,
+  refColorHex: null,
+  refColorName: null,
+  refAspect: null,
+  filters: {
+    camLayout: null,
+    notch: null,
+    fp: null,
+    net: null,
+    curve: null,
+    usb: null,
+    jack: null,
+    ir: null,
+    cpu: null,
+  },
+  showAdvancedFilters: false,
+};
+
+function openIDB() {
+  return new Promise((resolve) => {
+    try {
+      const req = indexedDB.open('phoneid_workbench_v1', 1);
+      req.onupgradeneeded = (e) => {
+        const d = e.target.result;
+        if (!d.objectStoreNames.contains('photos')) d.createObjectStore('photos');
+        if (!d.objectStoreNames.contains('customPhones')) d.createObjectStore('customPhones');
+        if (!d.objectStoreNames.contains('notes')) d.createObjectStore('notes');
+      };
+      req.onsuccess = (e) => resolve(e.target.result);
+      req.onerror = () => resolve(null);
+    } catch { resolve(null); }
+  });
+}
+
+function idbPut(store, key, val) {
+  if (!db) return Promise.resolve();
+  return new Promise((resolve) => {
+    try {
+      const tx = db.transaction(store, 'readwrite');
+      tx.objectStore(store).put(val, key);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => resolve();
+    } catch { resolve(); }
+  });
+}
+function idbDel(store, key) {
+  if (!db) return Promise.resolve();
+  return new Promise((resolve) => {
+    try {
+      const tx = db.transaction(store, 'readwrite');
+      tx.objectStore(store).delete(key);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => resolve();
+    } catch { resolve(); }
+  });
+}
+function idbGetAll(store) {
+  if (!db) return Promise.resolve({});
+  return new Promise((resolve) => {
+    try {
+      const out = {};
+      const tx = db.transaction(store, 'readonly');
+      const req = tx.objectStore(store).openCursor();
+      req.onsuccess = (e) => {
+        const cur = e.target.result;
+        if (cur) { out[cur.key] = cur.value; cur.continue(); }
+        else resolve(out);
+      };
+      req.onerror = () => resolve({});
+    } catch { resolve({}); }
+  });
+}
+
+function rebuildPhonesList() {
+  const map = new Map();
+  DEFAULT_PHONES.forEach(p => map.set(p.id, p));
+  Object.values(customPhones).forEach(p => {
+    if (p && p.id) map.set(p.id, p);
+  });
+  phones = Array.from(map.values());
+  photoCountMap = {};
+  Object.keys(sidePhotos).forEach(k => {
+    const pid = k.split('::')[0];
+    photoCountMap[pid] = (photoCountMap[pid] || 0) + 1;
+  });
+}
+
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.remove('hidden');
+  clearTimeout(window._toastTimer);
+  window._toastTimer = setTimeout(() => el.classList.add('hidden'), 2400);
+}
+
+// Compress uploaded image smoothly for fast IndexedDB storage
+function compressImage(file, maxDim = 1100, quality = 0.8) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = reject;
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = reject;
+      img.onload = () => {
+        let { width, height } = img;
+        if (Math.max(width, height) > maxDim) {
+          const scale = maxDim / Math.max(width, height);
+          width = Math.round(width * scale);
+          height = Math.round(height * scale);
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = width; canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, width, height);
+        resolve({
+          dataUrl: canvas.toDataURL('image/jpeg', quality),
+          width, height,
+          canvas
+        });
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+function sampleDominantColor(canvas) {
+  try {
+    const ctx = canvas.getContext('2d');
+    const w = canvas.width, h = canvas.height;
+    const sw = Math.max(10, Math.round(w * 0.4));
+    const sh = Math.max(10, Math.round(h * 0.4));
+    const sx = Math.round((w - sw) / 2);
+    const sy = Math.round((h - sh) / 2);
+    const data = ctx.getImageData(sx, sy, sw, sh).data;
+    let r = 0, g = 0, b = 0, count = 0;
+    for (let i = 0; i < data.length; i += 16) {
+      r += data[i]; g += data[i + 1]; b += data[i + 2]; count++;
+    }
+    r = Math.round(r / count); g = Math.round(g / count); b = Math.round(b / count);
+    const hex = '#' + [r, g, b].map(v => v.toString(16).padStart(2, '0')).join('');
+    const lum = (0.299 * r + 0.587 * g + 0.114 * b);
+    let label = 'Neutral';
+    if (lum < 55) label = 'Black / Graphite';
+    else if (lum > 200) label = 'White / Silver';
+    else if (b > r + 20 && b > g + 5) label = 'Blue / Teal';
+    else if (g > r + 15 && g > b + 5) label = 'Green / Mint';
+    else if (r > g + 25 && r > b + 25) label = 'Red / Orange / Gold';
+    else if (r > g + 10 && b > g + 10) label = 'Purple / Pink';
+    else label = 'Slate / Grey';
+    return { hex, label };
+  } catch { return { hex: '#64748b', label: 'Unknown' }; }
+}
+
+// =========================================================================
+// SVG TECHNICAL BLUEPRINT GENERATOR (ALL 6 SIDES!)
+// =========================================================================
+function svgFront(p, compact = false) {
+  const rx = p.curve === 'curved' ? 14 : 11;
+  const bezel = p.notch === 'bezel' ? { x: 11, y: 20, w: 68, h: 132 } : { x: 9, y: 9, w: 72, h: 154 };
+  let cutout = '';
+  if (p.notch === 'center-punch') cutout = `<circle cx="45" cy="16" r="3" fill="#0f172a"/><circle cx="45" cy="16" r="1.3" fill="#38bdf8"/>`;
+  else if (p.notch === 'left-punch') cutout = `<circle cx="19" cy="16" r="3" fill="#0f172a"/><circle cx="19" cy="16" r="1.3" fill="#38bdf8"/>`;
+  else if (p.notch === 'waterdrop') cutout = `<path d="M36 9 Q45 9 45 18 Q45 20 45 20 Q45 18 54 9 Z" fill="#0f172a"/><circle cx="45" cy="14.5" r="2.2" fill="#38bdf8"/>`;
+  else if (p.notch === 'wide-notch') cutout = `<rect x="28" y="9" width="34" height="10" rx="4" fill="#0f172a"/><circle cx="38" cy="14" r="1.7" fill="#38bdf8"/><circle cx="52" cy="14" r="1.7" fill="#64748b"/>`;
+  else if (p.notch === 'pill-punch') cutout = `<rect x="33" y="13" width="24" height="7" rx="3.5" fill="#0f172a"/><circle cx="39" cy="16.5" r="1.8" fill="#38bdf8"/><circle cx="51" cy="16.5" r="1.8" fill="#38bdf8"/>`;
+  else if (p.notch === 'bezel') cutout = `<rect x="36" y="13" width="18" height="2.4" rx="1.2" fill="#64748b"/><circle cx="29" cy="14" r="2" fill="#38bdf8"/>`;
+
+  const fpGlyph = p.fp === 'in-display' ? `<circle cx="45" cy="139" r="6" fill="none" stroke="#38bdf8" stroke-width="1.2" stroke-dasharray="2 2"/>` : '';
+  const curveHint = p.curve === 'curved' ? `<line x1="11" y1="22" x2="11" y2="150" stroke="#38bdf8" stroke-opacity="0.5" stroke-width="1.5"/><line x1="79" y1="22" x2="79" y2="150" stroke="#38bdf8" stroke-opacity="0.5" stroke-width="1.5"/>` : '';
+  const sizeText = compact ? '' : `<text x="45" y="92" text-anchor="middle" font-size="12" font-weight="700" fill="currentColor">${p.screen}"</text><text x="45" y="108" text-anchor="middle" font-size="10" opacity="0.7" fill="currentColor">${p.curve === 'curved' ? 'CURVED' : 'FLAT'}</text>`;
+
+  return `<svg viewBox="0 0 90 172" class="w-full h-full">
+    <rect x="6" y="6" width="78" height="160" rx="${rx}" fill="${p.bodyColor}" stroke="currentColor" stroke-opacity="0.35" stroke-width="1.5"/>
+    <rect x="${bezel.x}" y="${bezel.y}" width="${bezel.w}" height="${bezel.h}" rx="${rx - 2}" fill="var(--card)" stroke="currentColor" stroke-opacity="0.18"/>
+    ${curveHint}
+    <rect x="36" y="7.5" width="18" height="2" rx="1" fill="currentColor" opacity="0.4"/>
+    ${cutout}
+    ${sizeText}
+    ${fpGlyph}
+  </svg>`;
+}
+
+function svgBack(p, compact = false) {
+  let cam = '';
+  const lens = (cx, cy, r = 5.5) => `<circle cx="${cx}" cy="${cy}" r="${r}" fill="#0f172a" stroke="#94a3b8" stroke-width="1"/><circle cx="${cx}" cy="${cy}" r="${r * 0.42}" fill="#1e293b"/><circle cx="${cx - r * 0.2}" cy="${cy - r * 0.2}" r="${r * 0.16}" fill="#38bdf8"/>`;
+  const flash = (cx, cy) => `<circle cx="${cx}" cy="${cy}" r="2.2" fill="#fde047" stroke="#ca8a04" stroke-width="0.6"/>`;
+
+  if (p.camLayout === 'vertical-left') {
+    cam = `<rect x="13" y="14" width="19" height="44" rx="7" fill="#111827" stroke="#64748b" stroke-width="0.9"/>${lens(22.5,24,4.8)}${lens(22.5,38,4.8)}${flash(22.5,50)}`;
+  } else if (p.camLayout === 'vertical-center') {
+    cam = `<rect x="35" y="15" width="20" height="46" rx="8" fill="#111827" stroke="#64748b" stroke-width="0.9"/>${lens(45,25,4.8)}${lens(45,39,4.8)}${flash(45,52)}`;
+  } else if (p.camLayout === 'dual-ring') {
+    cam = `${lens(23,24,7.5)}${lens(23,43,7.5)}${flash(36,33)}`;
+  } else if (p.camLayout === 'rect-island') {
+    cam = `<rect x="13" y="14" width="32" height="36" rx="7" fill="#111827" stroke="#64748b" stroke-width="0.9"/>${lens(22.5,25,5.5)}${lens(22.5,40,4.5)}${lens(36.5,25,4.2)}${flash(36.5,40)}`;
+  } else if (p.camLayout === 'circle-center') {
+    cam = `<circle cx="45" cy="40" r="21" fill="#111827" stroke="#94a3b8" stroke-width="1.2"/>${lens(37,33,5.2)}${lens(53,33,5.2)}${lens(37,48,4.8)}${flash(53,48)}`;
+  } else if (p.camLayout === 'wide-visor') {
+    cam = `<rect x="12" y="14" width="66" height="34" rx="8" fill="#0f172a" stroke="#64748b" stroke-width="1"/>${lens(24,25,5.5)}${lens(24,39,4.2)}${flash(38,31)}${compact ? '' : `<text x="61" y="34" text-anchor="middle" font-size="9" font-weight="700" fill="#facc15">${p.brand === 'POCO' ? 'POCO' : ''}</text>`}`;
+  } else if (p.camLayout === 'single') {
+    cam = `<rect x="14" y="15" width="16" height="28" rx="6" fill="#111827" stroke="#64748b" stroke-width="0.9"/>${lens(22,24,4.8)}${flash(22,36)}`;
+  }
+
+  const rearFp = p.fp === 'rear' ? `<circle cx="45" cy="${p.camLayout === 'vertical-center' ? 76 : 58}" r="7" fill="#1e293b" stroke="#94a3b8" stroke-width="1.1"/>` : '';
+  const brandTxt = compact ? '' : `<text x="45" y="146" text-anchor="middle" font-size="10" font-weight="700" letter-spacing="1.5" fill="#e2e8f0" opacity="0.85">${p.brand.toUpperCase()}</text>`;
+
+  return `<svg viewBox="0 0 90 172" class="w-full h-full">
+    <rect x="6" y="6" width="78" height="160" rx="12" fill="${p.bodyColor}" stroke="currentColor" stroke-opacity="0.35" stroke-width="1.5"/>
+    ${cam}
+    ${rearFp}
+    ${brandTxt}
+  </svg>`;
+}
+
+function svgSideVertical(p, side) {
+  const isRight = side === 'right';
+  const simHere = p.sim === side;
+  const volOnLeft = p.brand === 'Apple' || p.brand === 'Oppo' || p.brand === 'Realme';
+  const volHere = volOnLeft ? !isRight : isRight;
+  const powerHere = isRight;
+  const fpRight = isRight && p.fp === 'side';
+  const actionHere = p.brand === 'Apple' && !isRight;
+
+  const heading = isRight
+    ? (volHere ? 'RIGHT EDGE (Volume / Power)' : 'RIGHT EDGE (Power)')
+    : (volHere ? 'LEFT EDGE (Volume / SIM)' : 'LEFT EDGE (SIM Tray)');
+
+  return `<svg viewBox="0 0 280 120" class="w-full h-full">
+    <text x="14" y="22" font-size="12" font-weight="700" fill="currentColor">${heading}</text>
+    <text x="266" y="22" text-anchor="end" font-size="12" fill="var(--muted-foreground)">${p.t} mm thick</text>
+    <rect x="18" y="48" width="244" height="24" rx="12" fill="${p.bodyColor}" stroke="currentColor" stroke-opacity="0.45" stroke-width="1.5"/>
+    ${actionHere ? `
+      <rect x="38" y="43" width="16" height="6" rx="2" fill="#f97316"/>
+      <text x="46" y="96" text-anchor="middle" font-size="11" font-weight="600" fill="currentColor">Mute</text>
+      <line x1="46" y1="73" x2="46" y2="83" stroke="currentColor" stroke-opacity="0.5"/>
+    ` : ''}
+    ${volHere ? `
+      <rect x="70" y="43" width="54" height="6" rx="2.5" fill="#38bdf8"/>
+      <text x="97" y="96" text-anchor="middle" font-size="12" font-weight="600" fill="currentColor">Vol + / −</text>
+      <line x1="97" y1="73" x2="97" y2="83" stroke="currentColor" stroke-opacity="0.5"/>
+    ` : ''}
+    ${powerHere ? `
+      <rect x="144" y="${fpRight ? '46' : '43'}" width="36" height="${fpRight ? '7' : '6'}" rx="2.5" fill="${fpRight ? '#f59e0b' : '#22c55e'}"/>
+      <text x="162" y="96" text-anchor="middle" font-size="12" font-weight="600" fill="currentColor">${fpRight ? 'Power+FP' : 'Power'}</text>
+      <line x1="162" y1="73" x2="162" y2="83" stroke="currentColor" stroke-opacity="0.5"/>
+    ` : ''}
+    ${simHere ? `
+      <rect x="${volHere ? 156 : 52}" y="54" width="44" height="12" rx="4" fill="none" stroke="#eab308" stroke-width="2"/>
+      <circle cx="${volHere ? 192 : 88}" cy="60" r="2.2" fill="#eab308"/>
+      <text x="${volHere ? 178 : 74}" y="96" text-anchor="middle" font-size="12" font-weight="600" fill="currentColor">SIM Tray</text>
+      <line x1="${volHere ? 178 : 74}" y1="73" x2="${volHere ? 178 : 74}" y2="83" stroke="currentColor" stroke-opacity="0.5"/>
+    ` : (!volHere && !powerHere ? `<text x="140" y="98" text-anchor="middle" font-size="12" fill="var(--muted-foreground)">Clean edge — no buttons or SIM tray</text>` : '')}
+    <text x="18" y="42" font-size="11" fill="var(--muted-foreground)">← Top</text>
+    <text x="262" y="42" text-anchor="end" font-size="11" fill="var(--muted-foreground)">Bottom →</text>
+  </svg>`;
+}
+
+function svgEdgeHorizontal(p, side) {
+  const isTop = side === 'top';
+  let items = [];
+  if (isTop) {
+    if (p.jack === 'top') items.push({ x: 54, type: 'jack', label: '3.5mm Jack', color: '#22c55e' });
+    if (p.ir === 'yes') items.push({ x: 112, type: 'ir', label: 'IR Blaster', color: '#ef4444' });
+    items.push({ x: 162, type: 'mic', label: '2nd Mic', color: '#38bdf8' });
+    if (p.dualSpeaker) items.push({ x: 218, type: 'spk', label: 'Top Spk', color: '#a855f7' });
+    if (p.sim === 'top') items.push({ x: 218, type: 'sim', label: 'SIM', color: '#eab308' });
+  } else {
+    if (p.sim === 'bottom') items.push({ x: 52, type: 'sim', label: 'SIM Tray', color: '#eab308' });
+    else if (p.jack === 'bottom') items.push({ x: 52, type: 'jack', label: '3.5mm Jack', color: '#22c55e' });
+    items.push({ x: 98, type: 'mic', label: 'Main Mic', color: '#38bdf8' });
+    items.push({ x: 145, type: 'usb', label: p.usb, color: '#f59e0b' });
+    items.push({ x: 216, type: 'spk', label: 'Speaker', color: '#a855f7' });
+  }
+
+  const drawItem = (it) => {
+    let shape = '';
+    if (it.type === 'jack') shape = `<circle cx="${it.x}" cy="60" r="7.5" fill="#0f172a" stroke="${it.color}" stroke-width="2.2"/><circle cx="${it.x}" cy="60" r="3" fill="${it.color}"/>`;
+    else if (it.type === 'ir') shape = `<circle cx="${it.x}" cy="60" r="5" fill="${it.color}"/>`;
+    else if (it.type === 'mic') shape = `<circle cx="${it.x}" cy="60" r="3" fill="${it.color}"/>`;
+    else if (it.type === 'usb') {
+      if (p.usb === 'Type-C') shape = `<rect x="${it.x - 16}" y="54" width="32" height="12" rx="6" fill="#0f172a" stroke="${it.color}" stroke-width="2"/>`;
+      else if (p.usb === 'Lightning') shape = `<rect x="${it.x - 12}" y="55" width="24" height="10" rx="5" fill="#0f172a" stroke="#94a3b8" stroke-width="2"/><line x1="${it.x-6}" y1="60" x2="${it.x+6}" y2="60" stroke="${it.color}" stroke-width="2"/>`;
+      else shape = `<polygon points="${it.x-13},55 ${it.x+13},55 ${it.x+16},65 ${it.x-16},65" fill="#0f172a" stroke="${it.color}" stroke-width="2"/>`;
+    }
+    else if (it.type === 'spk') shape = [0,1,2,3,4].map(i => `<circle cx="${it.x - 16 + i * 8}" cy="60" r="2.2" fill="${it.color}"/>`).join('');
+    else if (it.type === 'sim') shape = `<rect x="${it.x - 18}" y="54" width="36" height="12" rx="4" fill="none" stroke="${it.color}" stroke-width="2"/><circle cx="${it.x + 12}" cy="60" r="2" fill="${it.color}"/>`;
+
+    return `${shape}
+      <line x1="${it.x}" y1="73" x2="${it.x}" y2="85" stroke="${it.color}" stroke-width="1.2"/>
+      <text x="${it.x}" y="100" text-anchor="middle" font-size="12" font-weight="600" fill="currentColor">${it.label}</text>`;
+  };
+
+  return `<svg viewBox="0 0 290 120" class="w-full h-full">
+    <text x="14" y="22" font-size="12" font-weight="700" fill="currentColor">${isTop ? 'TOP EDGE' : 'BOTTOM EDGE'} — Facing Screen</text>
+    <text x="276" y="22" text-anchor="end" font-size="12" fill="var(--muted-foreground)">${p.w} mm wide</text>
+    <rect x="20" y="45" width="250" height="30" rx="15" fill="${p.bodyColor}" stroke="currentColor" stroke-opacity="0.45" stroke-width="1.5"/>
+    ${items.map(drawItem).join('')}
+  </svg>`;
+}
+
+function renderSideSVG(p, side, compact = false) {
+  if (side === 'front') return svgFront(p, compact);
+  if (side === 'back') return svgBack(p, compact);
+  if (side === 'left' || side === 'right') return svgSideVertical(p, side);
+  return svgEdgeHorizontal(p, side);
+}
+
+// =========================================================================
+// INITIALIZATION
+// =========================================================================
+async function init() {
+  db = await openIDB();
+  customPhones = await idbGetAll('customPhones');
+  userNotes = await idbGetAll('notes');
+  sidePhotos = await idbGetAll('photos');
+  rebuildPhonesList();
+
+  populateYearSelectors();
+  buildFilterChipGroups();
+  populateGuardPhoneSelect();
+  renderAll();
+}
+
+function populateYearSelectors() {
+  const minSel = document.getElementById('yearMin');
+  const maxSel = document.getElementById('yearMax');
+  const yrs = [2018,2019,2020,2021,2022,2023,2024,2025,2026];
+  minSel.innerHTML = yrs.map(y => `<option value="${y}">${y}</option>`).join('');
+  maxSel.innerHTML = yrs.map(y => `<option value="${y}" ${y === 2026 ? 'selected' : ''}>${y}</option>`).join('');
+}
+
+function buildFilterChipGroups() {
+  const makeChips = (containerId, key, options) => {
+    const el = document.getElementById(containerId);
+    el.innerHTML = options.map(([val, lbl]) => `
+      <button type="button" data-fkey="${key}" data-fval="${val}"
+        onclick="toggleFilter('${key}','${val}')"
+        class="fchip px-2 py-1 rounded-md border text-xs font-medium chip-idle transition-colors">
+        ${lbl}
+      </button>
+    `).join('');
+  };
+  makeChips('filterCamLayout', 'camLayout', Object.entries(CAM_LABELS));
+  makeChips('filterNotch', 'notch', Object.entries(NOTCH_LABELS));
+  makeChips('filterFP', 'fp', Object.entries(FP_LABELS));
+  makeChips('filterNet', 'net', [['5G','5G'], ['4G','4G']]);
+  makeChips('filterCurve', 'curve', [['flat','Flat Display'], ['curved','Curved Edge']]);
+  makeChips('filterUsb', 'usb', [['Type-C','Type-C'], ['Micro-USB','Micro-USB'], ['Lightning','Lightning']]);
+  makeChips('filterJack', 'jack', [['top','Jack Top'], ['bottom','Jack Bottom'], ['none','No 3.5mm']]);
+  makeChips('filterIr', 'ir', [['yes','Has IR'], ['no','No IR']]);
+  makeChips('filterCpu', 'cpu', [['Snapdragon','Snapdragon'], ['Dimensity','Dimensity'], ['Helio','Helio'], ['Exynos','Exynos'], ['Apple','Apple A'], ['Unisoc','Unisoc']]);
+}
+
+function toggleFilter(key, val) {
+  state.filters[key] = state.filters[key] === val ? null : val;
+  syncChipStyles();
+  renderAll();
+}
+
+function syncChipStyles() {
+  document.querySelectorAll('.fchip').forEach(btn => {
+    const k = btn.dataset.fkey, v = btn.dataset.fval;
+    const active = state.filters[k] === v;
+    btn.classList.toggle('chip-active', active);
+    btn.classList.toggle('chip-idle', !active);
+  });
+}
+
+function resetVisualFilters() {
+  Object.keys(state.filters).forEach(k => state.filters[k] = null);
+  syncChipStyles();
+  renderAll();
+}
+
+function resetAll() {
+  document.getElementById('searchInput').value = '';
+  document.getElementById('yearMin').value = '2018';
+  document.getElementById('yearMax').value = '2026';
+  state.brand = 'All';
+  state.series = 'All';
+  resetVisualFilters();
+}
+
+function clearSearch() {
+  document.getElementById('searchInput').value = '';
+  renderAll();
+}
+
+function toggleAdvancedFilters() {
+  state.showAdvancedFilters = !state.showAdvancedFilters;
+  const panel = document.getElementById('visualPanel');
+  if (state.mode === 'catalog') {
+    panel.classList.toggle('hidden', !state.showAdvancedFilters);
+  }
+}
+
+// =========================================================================
+// MODE SWITCHING
+// =========================================================================
+function switchMode(mode) {
+  state.mode = mode;
+  ['catalog', 'visual', 'guard'].forEach(m => {
+    const btn = document.getElementById('tab' + m.charAt(0).toUpperCase() + m.slice(1));
+    btn.classList.toggle('tab-active', m === mode);
+    btn.classList.toggle('tab-idle', m !== mode);
+  });
+
+  const searchSec = document.getElementById('searchAndFilterSection');
+  const catSec = document.getElementById('catalogSection');
+  const guardSec = document.getElementById('guardSection');
+  const visPanel = document.getElementById('visualPanel');
+
+  if (mode === 'guard') {
+    searchSec.classList.add('hidden');
+    catSec.classList.add('hidden');
+    guardSec.classList.remove('hidden');
+    populateGuardPhoneSelect();
+    renderGuardMatches();
+  } else {
+    searchSec.classList.remove('hidden');
+    catSec.classList.remove('hidden');
+    guardSec.classList.add('hidden');
+    if (mode === 'visual') {
+      visPanel.classList.remove('hidden');
+    } else {
+      visPanel.classList.toggle('hidden', !state.showAdvancedFilters);
+    }
+    renderAll();
+  }
+}
+
+// =========================================================================
+// PHOTO REFERENCE UPLOAD (100% LOCAL CANVAS — NO API KEY)
+// =========================================================================
+async function handleRefPhoto(ev) {
+  const file = ev.target.files?.[0];
+  if (!file) return;
+  try {
+    const { dataUrl, width, height, canvas } = await compressImage(file, 900, 0.8);
+    const col = sampleDominantColor(canvas);
+    state.refPhotoUrl = dataUrl;
+    state.refColorHex = col.hex;
+    state.refColorName = col.label;
+    state.refAspect = (Math.max(width, height) / Math.min(width, height)).toFixed(2);
+
+    document.getElementById('refPhotoEmpty').classList.add('hidden');
+    const img = document.getElementById('refPhotoImg');
+    img.src = dataUrl;
+    img.classList.remove('hidden');
+    document.getElementById('clearRefPhotoBtn').classList.remove('hidden');
+    document.getElementById('refPhotoMeta').classList.remove('hidden');
+    document.getElementById('refSidePick').classList.remove('hidden');
+    document.getElementById('refColorSwatch').style.backgroundColor = col.hex;
+    document.getElementById('refColorLabel').textContent = `Tone: ${col.label}`;
+    document.getElementById('refAspectLabel').textContent = `${state.refAspect}:1 ratio`;
+
+    showToast('Reference photo loaded — pick camera/notch traits to narrow matches');
+    renderAll();
+  } catch {
+    showToast('Could not read image');
+  }
+}
+
+function clearRefPhoto() {
+  state.refPhotoUrl = null;
+  document.getElementById('refPhotoInput').value = '';
+  document.getElementById('refPhotoImg').classList.add('hidden');
+  document.getElementById('refPhotoEmpty').classList.remove('hidden');
+  document.getElementById('clearRefPhotoBtn').classList.add('hidden');
+  document.getElementById('refPhotoMeta').classList.add('hidden');
+  document.getElementById('refSidePick').classList.add('hidden');
+  renderAll();
+}
+
+// =========================================================================
+// FILTERING, SCORING & RENDERING
+// =========================================================================
+function getBrands() {
+  const counts = {};
+  phones.forEach(p => { counts[p.brand] = (counts[p.brand] || 0) + 1; });
+  const preferred = ['Redmi', 'POCO', 'Xiaomi', 'Samsung', 'Vivo', 'Oppo', 'Realme', 'Apple'];
+  const rest = Object.keys(counts).filter(b => !preferred.includes(b)).sort();
+  return [['All', phones.length], ...preferred.filter(b => counts[b]).map(b => [b, counts[b]]), ...rest.map(b => [b, counts[b]])];
+}
+
+function renderBrandAndSeries() {
+  const brandEl = document.getElementById('brandTabs');
+  brandEl.innerHTML = getBrands().map(([b, cnt]) => {
+    const active = state.brand === b;
+    return `<button onclick="setBrand('${b}')" class="px-3 py-1.5 rounded-lg border text-xs font-semibold whitespace-nowrap transition-colors ${active ? 'chip-active' : 'chip-idle'}">
+      ${b} <span class="opacity-75 ml-0.5 font-mono">${cnt}</span>
+    </button>`;
+  }).join('');
+
+  const scoped = state.brand === 'All' ? phones : phones.filter(p => p.brand === state.brand);
+  const sCounts = {};
+  scoped.forEach(p => { sCounts[p.series || 'Other'] = (sCounts[p.series || 'Other'] || 0) + 1; });
+  const seriesEl = document.getElementById('seriesBar');
+  seriesEl.innerHTML = [['All', scoped.length], ...Object.entries(sCounts).sort((a,b) => a[0].localeCompare(b[0]))].map(([s, cnt]) => {
+    const active = state.series === s;
+    return `<button onclick="setSeries('${s}')" class="px-2.5 py-1 rounded-full border text-xs font-medium whitespace-nowrap transition-colors ${active ? 'chip-active' : 'chip-idle'}">
+      ${s} <span class="opacity-70">(${cnt})</span>
+    </button>`;
+  }).join('');
+}
+
+function setBrand(b) { state.brand = b; state.series = 'All'; renderAll(); }
+function setSeries(s) { state.series = s; renderAll(); }
+
+function getFilteredPhones() {
+  const q = document.getElementById('searchInput').value.trim().toLowerCase();
+  document.getElementById('clearSearchBtn').classList.toggle('hidden', !q);
+  const yMin = parseInt(document.getElementById('yearMin').value, 10) || 2018;
+  const yMax = parseInt(document.getElementById('yearMax').value, 10) || 2026;
+
+  const activeFilters = Object.entries(state.filters).filter(([,v]) => v !== null);
+  const badge = document.getElementById('activeFilterCount');
+  badge.textContent = activeFilters.length;
+  badge.classList.toggle('hidden', activeFilters.length === 0);
+
+  let list = phones.filter(p => {
+    if (state.brand !== 'All' && p.brand !== state.brand) return false;
+    if (state.series !== 'All' && (p.series || 'Other') !== state.series) return false;
+    if (p.year < yMin || p.year > yMax) return false;
+
+    if (q) {
+      const hay = `${p.brand} ${p.name} ${p.series} ${p.year} ${p.net} ${p.screen} ${p.chipset} ${p.display} ${p.camSpec} ${p.twins} ${p.usb} ${userNotes[p.id] || ''}`.toLowerCase();
+      if (!q.split(/\s+/).every(tok => hay.includes(tok))) return false;
+    }
+
+    for (const [k, v] of activeFilters) {
+      if (k === 'cpu') {
+        if (!p.chipset.toLowerCase().includes(v.toLowerCase())) return false;
+      } else {
+        if (p[k] !== v) return false;
+      }
+    }
+    return true;
+  });
+
+  const sort = document.getElementById('sortSelect').value;
+  list.sort((a, b) => {
+    if (sort === 'newest') return b.year - a.year || a.name.localeCompare(b.name);
+    if (sort === 'oldest') return a.year - b.year || a.name.localeCompare(b.name);
+    if (sort === 'screen-desc') return b.screen - a.screen || b.year - a.year;
+    if (sort === 'screen-asc') return a.screen - b.screen || b.year - a.year;
+    if (sort === 'photos') return (photoCountMap[b.id] || 0) - (photoCountMap[a.id] || 0) || b.year - a.year;
+    return a.name.localeCompare(b.name);
+  });
+
+  return list;
+}
+
+function renderAll() {
+  const totalPhotos = Object.keys(sidePhotos).length;
+  document.getElementById('headerStats').textContent = `${phones.length} phones (2018–2026) · ${totalPhotos} shop photos saved`;
+
+  renderBrandAndSeries();
+  const list = getFilteredPhones();
+
+  // Render active filter tags summary
+  const tagsEl = document.getElementById('quickFilterTags');
+  const activeF = Object.entries(state.filters).filter(([,v]) => v !== null);
+  tagsEl.innerHTML = activeF.map(([k, v]) => `
+    <button onclick="toggleFilter('${k}','${v}')" class="px-2 py-0.5 rounded-full bg-[var(--card)] border border-[var(--primary)] text-[var(--foreground)] text-xs font-medium hover:opacity-80">
+      ${v} ×
+    </button>
+  `).join('') + (activeF.length ? `<button onclick="resetVisualFilters()" class="text-xs font-semibold text-[var(--link)] hover:underline ml-1">Clear</button>` : '');
+
+  document.getElementById('resultSummary').textContent = `Showing ${list.length} of ${phones.length} phones${state.refPhotoUrl ? ' · Side-by-side photo compare active' : ''}`;
+
+  const grid = document.getElementById('phoneGrid');
+  const empty = document.getElementById('emptyState');
+  if (!list.length) {
+    grid.innerHTML = '';
+    empty.classList.remove('hidden');
+    return;
+  }
+  empty.classList.add('hidden');
+
+  const compareSide = state.refPhotoUrl ? document.getElementById('refSideSelect').value : null;
+
+  grid.innerHTML = list.map(p => {
+    const pCount = photoCountMap[p.id] || 0;
+    const realThumb = compareSide ? sidePhotos[`${p.id}::${compareSide}`] : (sidePhotos[`${p.id}::back`] || sidePhotos[`${p.id}::front`]);
+    const netCls = p.net === '5G'
+      ? 'bg-[var(--primary)] text-[var(--primary-foreground)]'
+      : 'bg-[var(--content)] text-[var(--foreground)] border border-[var(--border)]';
+    const notePreview = userNotes[p.id] ? '· 📝' : '';
+
+    return `
+      <article onclick="openDetail('${p.id}')" class="phone-card rounded-xl p-3 cursor-pointer flex flex-col gap-2.5 min-w-0">
+        <!-- Header Row -->
+        <div class="flex items-start justify-between gap-2">
+          <div class="min-w-0">
+            <div class="text-xs font-semibold text-[var(--muted-foreground)]">${p.brand} · ${p.series} · ${p.year} ${notePreview}</div>
+            <h3 class="text-sm font-bold leading-snug truncate">${p.name}</h3>
+          </div>
+          <span class="px-1.5 py-0.5 rounded text-xs font-bold shrink-0 ${netCls}">${p.net}</span>
+        </div>
+
+        <!-- Visual Preview Row (Front & Back mini blueprints, or Photo Compare!) -->
+        ${state.refPhotoUrl ? `
+          <div class="bp-surface rounded-lg p-2 grid grid-cols-2 gap-2 items-center h-[116px]">
+            <div class="h-full flex flex-col items-center justify-center overflow-hidden">
+              <img src="${state.refPhotoUrl}" class="max-h-[82px] object-contain rounded" alt="Ref" />
+              <span class="text-xs text-[var(--muted-foreground)] mt-0.5">Yours</span>
+            </div>
+            <div class="h-full flex flex-col items-center justify-center overflow-hidden">
+              ${realThumb ? `<img src="${realThumb}" class="max-h-[82px] object-contain rounded" alt="${p.name}" />` : `<div class="${compareSide==='front'||compareSide==='back'?'h-[84px] w-[44px]':'w-full h-[76px]'}">${renderSideSVG(p, compareSide, true)}</div>`}
+              <span class="text-xs text-[var(--muted-foreground)] mt-0.5 capitalize">${compareSide}</span>
+            </div>
+          </div>
+        ` : `
+          <div class="bp-surface rounded-lg p-2 flex items-center justify-center gap-4 h-[112px]">
+            ${sidePhotos[`${p.id}::front`] ? `<img src="${sidePhotos[`${p.id}::front`]}" class="h-[92px] w-[48px] object-cover rounded border border-[var(--border)]" alt="Front"/>` : `<div class="h-[92px] w-[48px]">${svgFront(p, true)}</div>`}
+            ${sidePhotos[`${p.id}::back`] ? `<img src="${sidePhotos[`${p.id}::back`]}" class="h-[92px] w-[48px] object-cover rounded border border-[var(--border)]" alt="Back"/>` : `<div class="h-[92px] w-[48px]">${svgBack(p, true)}</div>`}
+            <div class="text-xs space-y-1 text-[var(--muted-foreground)] min-w-0">
+              <div class="font-semibold text-[var(--foreground)]">${p.screen}" ${p.curve === 'curved' ? 'Curved' : 'Flat'}</div>
+              <div class="truncate">${CAM_LABELS[p.camLayout]}</div>
+              <div class="truncate">${NOTCH_LABELS[p.notch]}</div>
+              <div class="truncate font-mono">${p.h}×${p.w}mm</div>
+            </div>
+          </div>
+        `}
+
+        <!-- Spec Tags -->
+        <div class="flex flex-wrap items-center gap-1.5 text-xs">
+          <span class="px-2 py-0.5 rounded-md bg-[var(--content)] border border-[var(--card-border)] truncate max-w-full">${p.chipset}</span>
+          <span class="px-1.5 py-0.5 rounded-md bg-[var(--content)] border border-[var(--card-border)]">${p.usb}</span>
+          <span class="px-1.5 py-0.5 rounded-md bg-[var(--content)] border border-[var(--card-border)]">${p.jack === 'none' ? 'No 3.5mm' : '3.5mm ' + p.jack}</span>
+        </div>
+
+        <!-- Footer -->
+        <div class="flex items-center justify-between text-xs pt-1 border-t border-[var(--card-border)]">
+          <span class="font-medium ${pCount > 0 ? 'text-[var(--success)]' : 'text-[var(--muted-foreground)]'}">${pCount}/6 side photos</span>
+          <span class="font-semibold text-[var(--link)]">Inspect 6 sides →</span>
+        </div>
+      </article>
+    `;
+  }).join('');
+}
+
+// =========================================================================
+// PHONE DETAIL MODAL & 6-SIDE PHOTO SLOTS
+// =========================================================================
+function openDetail(id) {
+  state.activePhoneId = id;
+  state.activeSide = 'front';
+  const p = phones.find(x => x.id === id);
+  if (!p) return;
+
+  document.getElementById('detailName').textContent = p.name;
+  document.getElementById('detailSub').textContent = `${p.brand} · ${p.series} Series · Released ${p.year} · ${p.h} × ${p.w} × ${p.t} mm`;
+  const nb = document.getElementById('detailNetBadge');
+  nb.textContent = p.net;
+  nb.className = `px-1.5 py-0.5 rounded text-xs font-bold ${p.net === '5G' ? 'bg-[var(--primary)] text-[var(--primary-foreground)]' : 'bg-[var(--content)] border border-[var(--border)]'}`;
+
+  const gsmUrl = `https://www.gsmarena.com/res.php3?sSearch=${encodeURIComponent(p.name)}`;
+  document.getElementById('detailGsmLink').href = gsmUrl;
+  document.getElementById('detailGsmLinkMob').href = gsmUrl;
+
+  // Shared mold / twin detection (explicit + automatic close dimension match)
+  const autoTwins = findGuardMatchesFor(p, 0.5, true, true).filter(m => m.phone.id !== p.id).map(m => m.phone.name);
+  const twinStr = [p.twins, ...autoTwins].filter(Boolean).join(', ');
+  const uniqueTwins = Array.from(new Set(twinStr.split(',').map(s => s.trim()).filter(s => s && s.toLowerCase() !== p.name.toLowerCase())));
+  const twinBox = document.getElementById('detailTwinBox');
+  if (uniqueTwins.length) {
+    document.getElementById('detailTwinText').textContent = uniqueTwins.join(' · ');
+    twinBox.classList.remove('hidden');
+  } else {
+    twinBox.classList.add('hidden');
+  }
+
+  document.getElementById('detailCompareBar').classList.toggle('hidden', !state.refPhotoUrl);
+  document.getElementById('detailNotes').value = userNotes[p.id] || '';
+  document.getElementById('noteSavedTag').classList.add('hidden');
+
+  // Port summary cards
+  const portItems = [
+    ['USB Port', p.usb],
+    ['3.5mm Jack', p.jack === 'none' ? 'No Jack' : `${p.jack.toUpperCase()} Edge`],
+    ['IR Blaster', p.ir === 'yes' ? 'Yes (Top)' : 'No'],
+    ['SIM Tray', `${p.sim.toUpperCase()} Edge`],
+    ['Speaker', p.dualSpeaker ? 'Dual Stereo' : `Bottom (${p.speaker})`],
+    ['Fingerprint', FP_LABELS[p.fp]],
+  ];
+  document.getElementById('detailPortGrid').innerHTML = portItems.map(([k, v]) => `
+    <div class="rounded-lg bg-[var(--card)] border border-[var(--card-border)] p-2">
+      <div class="text-xs text-[var(--muted-foreground)]">${k}</div>
+      <div class="text-xs font-bold mt-0.5">${v}</div>
+    </div>
+  `).join('');
+
+  // Spec cards
+  const specItems = [
+    ['Processor', p.chipset],
+    ['Release Year', `${p.year}`],
+    ['Network', p.net],
+    ['Screen Size', `${p.screen}" (${p.curve === 'curved' ? 'Curved' : 'Flat'})`],
+    ['Display Panel', p.display],
+    ['Dimensions', `${p.h} × ${p.w} × ${p.t} mm`],
+    ['Rear Camera', `${p.camSpec} (${CAM_LABELS[p.camLayout]})`],
+    ['Front Cutout', NOTCH_LABELS[p.notch]],
+    ['Battery', p.battery],
+    ['Charging Port', p.usb],
+  ];
+  document.getElementById('detailSpecGrid').innerHTML = specItems.map(([k, v]) => `
+    <div class="rounded-lg bg-[var(--card)] border border-[var(--card-border)] p-2.5">
+      <div class="text-xs text-[var(--muted-foreground)]">${k}</div>
+      <div class="text-xs font-semibold mt-0.5 break-words">${v}</div>
+    </div>
+  `).join('');
+
+  setSideViewMode(sidePhotos[`${p.id}::${state.activeSide}`] ? 'split' : 'diagram');
+  renderSideTabs();
+  renderActiveSide();
+  document.getElementById('detailModal').classList.remove('hidden');
+}
+
+function closeDetail() {
+  document.getElementById('detailModal').classList.add('hidden');
+  renderAll();
+}
+
+function handleModalBackdropClick(ev, id) {
+  if (ev.target.id === id) {
+    document.getElementById(id).classList.add('hidden');
+    if (id === 'detailModal') renderAll();
+  }
+}
+
+function setSideViewMode(mode) {
+  state.sideViewMode = mode;
+  ['diagram', 'photo', 'split'].forEach(m => {
+    const el = document.getElementById('viewMode' + m.charAt(0).toUpperCase() + m.slice(1));
+    el.classList.toggle('chip-active', m === mode);
+    el.classList.toggle('chip-idle', m !== mode);
+  });
+  renderActiveSide();
+}
+
+function selectSide(side) {
+  state.activeSide = side;
+  renderSideTabs();
+  renderActiveSide();
+}
+
+function renderSideTabs() {
+  const pid = state.activePhoneId;
+  document.getElementById('sideTabStrip').innerHTML = SIDES.map(s => {
+    const hasPhoto = Boolean(sidePhotos[`${pid}::${s.key}`]);
+    const active = state.activeSide === s.key;
+    return `<button onclick="selectSide('${s.key}')" class="px-2 py-2 rounded-lg border text-xs font-semibold flex items-center justify-center gap-1 transition-colors ${active ? 'chip-active' : 'chip-idle'}">
+      <span>${s.short}</span>
+      ${hasPhoto ? `<span class="w-2 h-2 rounded-full bg-[var(--success)]" title="Photo saved"></span>` : ''}
+    </button>`;
+  }).join('');
+}
+
+function renderActiveSide() {
+  const p = phones.find(x => x.id === state.activePhoneId);
+  if (!p) return;
+  const side = state.activeSide;
+  const sideObj = SIDES.find(s => s.key === side);
+  const photo = sidePhotos[`${p.id}::${side}`];
+  const showRef = state.refPhotoUrl && document.getElementById('detailShowCompare').checked;
+
+  document.getElementById('activeSideNameBtn').textContent = sideObj.label;
+  document.getElementById('clearSidePhotoBtn').classList.toggle('hidden', !photo);
+  document.getElementById('activeSideSavedStatus').textContent = photo ? 'Real shop photo saved locally ✓' : 'No shop photo yet — upload anytime from camera';
+
+  const isTall = side === 'front' || side === 'back';
+  const diagramBox = `<div class="flex flex-col items-center justify-center min-h-[210px] p-2">
+    <div class="${isTall ? 'w-[130px] h-[245px]' : 'w-full max-w-[420px] h-[175px]'}">${renderSideSVG(p, side, false)}</div>
+    <span class="text-xs text-[var(--muted-foreground)] mt-1">${sideObj.label} Port &amp; Layout Blueprint</span>
+  </div>`;
+
+  const photoBox = photo
+    ? `<div class="flex flex-col items-center justify-center min-h-[210px] p-2">
+        <img src="${photo}" class="max-h-[245px] max-w-full object-contain rounded-lg border border-[var(--border)]" alt="${p.name} ${side}" />
+        <span class="text-xs text-[var(--success)] font-semibold mt-1">Saved Shop Photo (${sideObj.label})</span>
+      </div>`
+    : `<div onclick="document.getElementById('sidePhotoInput').click()" class="flex flex-col items-center justify-center min-h-[210px] p-4 border border-dashed border-[var(--border)] rounded-xl text-center cursor-pointer hover:border-[var(--primary)]">
+        <svg class="text-[var(--muted-foreground)] mb-2" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+          <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"></path><circle cx="12" cy="13" r="3"></circle>
+        </svg>
+        <p class="text-xs font-semibold">Tap to Capture / Upload ${sideObj.label} Photo</p>
+        <p class="text-xs text-[var(--muted-foreground)] mt-0.5">Helpful for pouch cutouts, mic holes &amp; speaker alignment</p>
+      </div>`;
+
+  const refBox = showRef
+    ? `<div class="flex flex-col items-center justify-center min-h-[210px] p-2 border border-[var(--primary)] rounded-xl bg-[var(--card)]">
+        <img src="${state.refPhotoUrl}" class="max-h-[235px] max-w-full object-contain rounded-lg" alt="Uploaded Reference" />
+        <span class="text-xs font-semibold text-[var(--primary)] mt-1">Your Uploaded Photo</span>
+      </div>`
+    : '';
+
+  const stage = document.getElementById('sideStage');
+  if (showRef) {
+    stage.innerHTML = `<div class="grid grid-cols-1 sm:grid-cols-2 gap-3 items-center">${refBox}${state.sideViewMode === 'photo' ? photoBox : diagramBox}</div>`;
+  } else if (state.sideViewMode === 'diagram') {
+    stage.innerHTML = diagramBox;
+  } else if (state.sideViewMode === 'photo') {
+    stage.innerHTML = photoBox;
+  } else {
+    stage.innerHTML = `<div class="grid grid-cols-1 sm:grid-cols-2 gap-3 items-center">${diagramBox}${photoBox}</div>`;
+  }
+}
+
+async function handleSidePhotoUpload(ev) {
+  const file = ev.target.files?.[0];
+  if (!file || !state.activePhoneId) return;
+  try {
+    const { dataUrl } = await compressImage(file, 1100, 0.8);
+    const key = `${state.activePhoneId}::${state.activeSide}`;
+    sidePhotos[key] = dataUrl;
+    await idbPut('photos', key, dataUrl);
+    rebuildPhonesList();
+    renderSideTabs();
+    renderActiveSide();
+    showToast(`Saved ${state.activeSide.toUpperCase()} photo!`);
+  } catch {
+    showToast('Failed to save photo');
+  }
+  ev.target.value = '';
+}
+
+async function deleteActiveSidePhoto() {
+  const key = `${state.activePhoneId}::${state.activeSide}`;
+  delete sidePhotos[key];
+  await idbDel('photos', key);
+  rebuildPhonesList();
+  renderSideTabs();
+  renderActiveSide();
+  showToast('Photo removed');
+}
+
+let _noteTimer;
+function scheduleNoteSave() {
+  const pid = state.activePhoneId;
+  const val = document.getElementById('detailNotes').value;
+  clearTimeout(_noteTimer);
+  _noteTimer = setTimeout(async () => {
+    userNotes[pid] = val;
+    if (val.trim()) await idbPut('notes', pid, val);
+    else await idbDel('notes', pid);
+    const tag = document.getElementById('noteSavedTag');
+    tag.classList.remove('hidden');
+    setTimeout(() => tag.classList.add('hidden'), 1500);
+  }, 300);
+}
+
+// =========================================================================
+// SCREEN GUARD COMPATIBILITY MATCHER
+// =========================================================================
+function populateGuardPhoneSelect() {
+  const sel = document.getElementById('guardPhoneSelect');
+  const prev = sel.value;
+  const sorted = [...phones].sort((a, b) => a.brand.localeCompare(b.brand) || a.name.localeCompare(b.name));
+  sel.innerHTML = `<option value="">-- Choose a phone --</option>` +
+    sorted.map(p => `<option value="${p.id}">${p.name} (${p.screen}" · ${p.h}×${p.w}mm · ${NOTCH_LABELS[p.notch]})</option>`).join('');
+  if (prev) sel.value = prev;
+}
+
+function jumpToGuardMatch() {
+  const pid = state.activePhoneId;
+  closeDetail();
+  switchMode('guard');
+  document.getElementById('guardPhoneSelect').value = pid;
+  selectGuardReference();
+}
+
+function selectGuardReference() {
+  const id = document.getElementById('guardPhoneSelect').value;
+  const p = phones.find(x => x.id === id);
+  if (p) {
+    document.getElementById('guardScreenIn').value = p.screen;
+    document.getElementById('guardHeightMm').value = p.h;
+    document.getElementById('guardWidthMm').value = p.w;
+  }
+  renderGuardMatches();
+}
+
+function clearGuardInputs() {
+  document.getElementById('guardPhoneSelect').value = '';
+  document.getElementById('guardScreenIn').value = '';
+  document.getElementById('guardHeightMm').value = '';
+  document.getElementById('guardWidthMm').value = '';
+  renderGuardMatches();
+}
+
+function findGuardMatchesFor(refPhone, tol, reqFlat, reqNotch) {
+  return phones
+    .map(p => {
+      const dh = Math.abs(p.h - refPhone.h);
+      const dw = Math.abs(p.w - refPhone.w);
+      const ds = Math.abs(p.screen - refPhone.screen);
+      return { phone: p, dh, dw, ds, maxDelta: Math.max(dh, dw) };
+    })
+    .filter(m => {
+      if (m.maxDelta > tol) return false;
+      if (reqFlat && m.phone.curve !== refPhone.curve) return false;
+      if (reqNotch && m.phone.notch !== refPhone.notch) return false;
+      return true;
+    })
+    .sort((a, b) => a.maxDelta - b.maxDelta || a.ds - b.ds);
+}
+
+function renderGuardMatches() {
+  const tol = parseFloat(document.getElementById('guardTolerance').value) || 1.5;
+  document.getElementById('guardToleranceLabel').textContent = `±${tol.toFixed(1)} mm`;
+
+  const refId = document.getElementById('guardPhoneSelect').value;
+  const refPhone = phones.find(p => p.id === refId);
+  const sIn = parseFloat(document.getElementById('guardScreenIn').value);
+  const hMm = parseFloat(document.getElementById('guardHeightMm').value);
+  const wMm = parseFloat(document.getElementById('guardWidthMm').value);
+  const reqFlat = document.getElementById('guardRequireFlatMatch').checked;
+  const reqNotch = document.getElementById('guardRequireNotch').checked;
+  const showSizeOnly = document.getElementById('guardSizeOnly').checked;
+
+  const container = document.getElementById('guardResults');
+  if (isNaN(sIn) && (isNaN(hMm) || isNaN(wMm))) {
+    // Helpful default grouping by popular screen sizes!
+    const groups = {};
+    phones.forEach(p => {
+      const k = p.screen.toFixed(2);
+      if (!groups[k]) groups[k] = [];
+      groups[k].push(p);
+    });
+    const topGroups = Object.entries(groups).sort((a, b) => b[1].length - a[1].length).slice(0, 8);
+    container.innerHTML = `
+      <div class="space-y-2">
+        <h3 class="text-xs font-bold uppercase tracking-wider text-[var(--muted-foreground)]">Quick Jump — Popular Screen Size Groups</h3>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+          ${topGroups.map(([sz, arr]) => `
+            <button onclick="pickScreenSizeGroup(${sz})" class="text-left rounded-xl border border-[var(--card-border)] bg-[var(--card)] p-3 hover:border-[var(--primary)] transition-colors">
+              <div class="flex items-center justify-between">
+                <span class="text-base font-bold font-mono">${sz}"</span>
+                <span class="text-xs px-2 py-0.5 rounded-full bg-[var(--content)] font-semibold">${arr.length} phones</span>
+              </div>
+              <p class="text-xs text-[var(--muted-foreground)] mt-1 line-clamp-1">${arr.slice(0, 3).map(x => x.name).join(', ')}…</p>
+            </button>
+          `).join('')}
+        </div>
+      </div>`;
+    return;
+  }
+
+  const refObj = {
+    h: isNaN(hMm) ? null : hMm,
+    w: isNaN(wMm) ? null : wMm,
+    screen: isNaN(sIn) ? null : sIn,
+    curve: refPhone?.curve || 'flat',
+    notch: refPhone?.notch || null,
+  };
+
+  let matches = [];
+  if (refObj.h !== null && refObj.w !== null) {
+    matches = phones.map(p => {
+      const dh = p.h - refObj.h;
+      const dw = p.w - refObj.w;
+      const ds = refObj.screen !== null ? Math.abs(p.screen - refObj.screen) : 0;
+      return { phone: p, dh, dw, maxD: Math.max(Math.abs(dh), Math.abs(dw)), ds };
+    }).filter(m => {
+      const withinBody = m.maxD <= tol;
+      const withinSize = showSizeOnly && refObj.screen !== null && m.ds <= 0.08;
+      if (!withinBody && !withinSize) return false;
+      if (refPhone && reqFlat && m.phone.curve !== refPhone.curve) return false;
+      if (refPhone && reqNotch && m.phone.notch !== refPhone.notch) return false;
+      return true;
+    }).sort((a, b) => a.maxD - b.maxD);
+  } else {
+    matches = phones.filter(p => Math.abs(p.screen - refObj.screen) <= 0.08)
+      .map(p => ({ phone: p, dh: 0, dw: 0, maxD: 0, ds: Math.abs(p.screen - refObj.screen) }))
+      .sort((a, b) => a.ds - b.ds || a.phone.h - b.phone.h);
+  }
+
+  if (!matches.length) {
+    container.innerHTML = `<div class="rounded-xl border border-dashed border-[var(--border)] p-8 text-center text-xs text-[var(--muted-foreground)]">No phones match within ±${tol.toFixed(1)} mm. Try widening the tolerance slider or unchecking cutout filter.</div>`;
+    return;
+  }
+
+  container.innerHTML = `
+    <div class="rounded-xl border border-[var(--card-border)] bg-[var(--card)] overflow-hidden">
+      <div class="px-4 py-2.5 border-b border-[var(--card-border)] flex flex-wrap items-center justify-between gap-2 text-xs">
+        <span class="font-bold">${matches.length} Potential Screen Guard Matches</span>
+        <span class="text-[var(--muted-foreground)]">Green = ≤0.5mm (likely same glass) · Amber = ≤1.5mm (check cutout/bezel)</span>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left text-xs">
+          <thead class="bg-[var(--content)] text-[var(--muted-foreground)] border-b border-[var(--card-border)]">
+            <tr>
+              <th class="px-3 py-2 font-semibold">Model</th>
+              <th class="px-3 py-2 font-semibold">Screen</th>
+              <th class="px-3 py-2 font-semibold">Body (H×W mm)</th>
+              <th class="px-3 py-2 font-semibold">Δ H / Δ W</th>
+              <th class="px-3 py-2 font-semibold">Cutout / Curve</th>
+              <th class="px-3 py-2 font-semibold">Fit Level</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-[var(--card-border)]">
+            ${matches.map(m => {
+              const p = m.phone;
+              const isSelf = refId && p.id === refId;
+              const exact = refObj.h !== null && m.maxD <= 0.5 && (!refPhone || p.notch === refPhone.notch) && (!refPhone || p.curve === refPhone.curve);
+              const close = refObj.h !== null && m.maxD <= 1.5;
+              const badge = isSelf
+                ? `<span class="px-2 py-0.5 rounded-full bg-[var(--primary)] text-[var(--primary-foreground)] font-bold">Reference</span>`
+                : exact
+                ? `<span class="px-2 py-0.5 rounded-full bg-[var(--success)] text-white font-bold">Exact Fit</span>`
+                : close
+                ? `<span class="px-2 py-0.5 rounded-full bg-[var(--warning)] text-black font-bold">Close Fit</span>`
+                : `<span class="px-2 py-0.5 rounded-full bg-[var(--content)] border border-[var(--border)] font-semibold">Size Match</span>`;
+              const fmtDelta = (v) => (v > 0 ? '+' : '') + v.toFixed(1);
+              return `<tr onclick="openDetail('${p.id}')" class="hover:bg-[var(--content)] cursor-pointer transition-colors">
+                <td class="px-3 py-2.5 font-semibold whitespace-nowrap">${p.name} <span class="text-[var(--muted-foreground)] font-normal">(${p.year})</span></td>
+                <td class="px-3 py-2.5 font-mono whitespace-nowrap">${p.screen}"</td>
+                <td class="px-3 py-2.5 font-mono whitespace-nowrap">${p.h} × ${p.w}</td>
+                <td class="px-3 py-2.5 font-mono whitespace-nowrap">${refObj.h !== null ? `${fmtDelta(m.dh)} / ${fmtDelta(m.dw)}` : '—'}</td>
+                <td class="px-3 py-2.5 whitespace-nowrap">${NOTCH_LABELS[p.notch]} · ${p.curve === 'curved' ? 'Curved' : 'Flat'}</td>
+                <td class="px-3 py-2.5 whitespace-nowrap">${badge}</td>
+              </tr>`;
+            }).join('')}
+          </tbody>
+        </table>
+      </div>
+    </div>`;
+}
+
+function pickScreenSizeGroup(sz) {
+  document.getElementById('guardPhoneSelect').value = '';
+  document.getElementById('guardScreenIn').value = sz;
+  document.getElementById('guardHeightMm').value = '';
+  document.getElementById('guardWidthMm').value = '';
+  renderGuardMatches();
+}
+
+// =========================================================================
+// ADD / EDIT CUSTOM PHONE MODAL
+// =========================================================================
+function openAddPhoneModal() {
+  document.getElementById('editorTitle').textContent = 'Add New Phone / Brand';
+  document.getElementById('editorForm').reset();
+  document.getElementById('edId').value = '';
+  document.getElementById('edYear').value = '2025';
+  document.getElementById('edDeleteBtn').classList.add('hidden');
+  document.getElementById('editorModal').classList.remove('hidden');
+}
+
+function editCurrentPhone() {
+  const p = phones.find(x => x.id === state.activePhoneId);
+  if (!p) return;
+  document.getElementById('editorTitle').textContent = `Edit ${p.name}`;
+  document.getElementById('edId').value = p.id;
+  document.getElementById('edBrand').value = p.brand;
+  document.getElementById('edName').value = p.name;
+  document.getElementById('edSeries').value = p.series || '';
+  document.getElementById('edYear').value = p.year;
+  document.getElementById('edNet').value = p.net;
+  document.getElementById('edScreen').value = p.screen;
+  document.getElementById('edH').value = p.h;
+  document.getElementById('edW').value = p.w;
+  document.getElementById('edT').value = p.t;
+  document.getElementById('edChipset').value = p.chipset;
+  document.getElementById('edDisplayType').value = p.display;
+  document.getElementById('edCamLayout').value = p.camLayout;
+  document.getElementById('edCamSpec').value = p.camSpec;
+  document.getElementById('edNotch').value = p.notch;
+  document.getElementById('edCurve').value = p.curve;
+  document.getElementById('edFP').value = p.fp;
+  document.getElementById('edBattery').value = p.battery;
+  document.getElementById('edUsb').value = p.usb;
+  document.getElementById('edJack').value = p.jack;
+  document.getElementById('edIr').value = p.ir;
+  document.getElementById('edSim').value = p.sim;
+  document.getElementById('edTwins').value = p.twins || '';
+  document.getElementById('edDeleteBtn').classList.toggle('hidden', !customPhones[p.id]);
+  document.getElementById('detailModal').classList.add('hidden');
+  document.getElementById('editorModal').classList.remove('hidden');
+}
+
+function closeEditor() {
+  document.getElementById('editorModal').classList.add('hidden');
+}
+
+async function savePhoneForm(ev) {
+  ev.preventDefault();
+  const id = document.getElementById('edId').value || ('c_' + Date.now());
+  const obj = {
+    id,
+    brand: document.getElementById('edBrand').value.trim(),
+    series: document.getElementById('edSeries').value.trim() || 'Other',
+    name: document.getElementById('edName').value.trim(),
+    year: parseInt(document.getElementById('edYear').value, 10) || 2025,
+    net: document.getElementById('edNet').value,
+    screen: parseFloat(document.getElementById('edScreen').value) || 6.67,
+    h: parseFloat(document.getElementById('edH').value) || 162,
+    w: parseFloat(document.getElementById('edW').value) || 75,
+    t: parseFloat(document.getElementById('edT').value) || 8.2,
+    chipset: document.getElementById('edChipset').value.trim(),
+    display: document.getElementById('edDisplayType').value.trim() || 'AMOLED 120Hz',
+    camLayout: document.getElementById('edCamLayout').value,
+    camSpec: document.getElementById('edCamSpec').value.trim() || '50MP Dual',
+    notch: document.getElementById('edNotch').value,
+    curve: document.getElementById('edCurve').value,
+    fp: document.getElementById('edFP').value,
+    battery: document.getElementById('edBattery').value.trim() || '5000 mAh',
+    usb: document.getElementById('edUsb').value,
+    jack: document.getElementById('edJack').value,
+    ir: document.getElementById('edIr').value,
+    sim: document.getElementById('edSim').value,
+    twins: document.getElementById('edTwins').value.trim(),
+    bodyColor: '#2c3e50',
+    speaker: 'right',
+    dualSpeaker: false,
+  };
+  customPhones[id] = obj;
+  await idbPut('customPhones', id, obj);
+  rebuildPhonesList();
+  populateGuardPhoneSelect();
+  closeEditor();
+  renderAll();
+  showToast(`Saved ${obj.name}`);
+}
+
+async function deleteCurrentCustomPhone() {
+  const id = document.getElementById('edId').value;
+  if (!id || !customPhones[id]) return;
+  delete customPhones[id];
+  await idbDel('customPhones', id);
+  rebuildPhonesList();
+  closeEditor();
+  renderAll();
+  showToast('Custom phone deleted');
+}
+
+// =========================================================================
+// BACKUP / RESTORE
+// =========================================================================
+function openBackupModal() {
+  document.getElementById('backupStatus').textContent = `Current: ${Object.keys(customPhones).length} custom/edited phones · ${Object.keys(userNotes).length} notes · ${Object.keys(sidePhotos).length} photos`;
+  document.getElementById('backupModal').classList.remove('hidden');
+}
+
+function exportBackup(includePhotos) {
+  const payload = {
+    version: 1,
+    exportedAt: new Date().toISOString(),
+    customPhones,
+    userNotes,
+    sidePhotos: includePhotos ? sidePhotos : {},
+  };
+  const blob = new Blob([JSON.stringify(payload)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `phoneid-backup-${includePhotos ? 'full' : 'specs'}.json`;
+  a.click();
+  URL.revokeObjectURL(a.href);
+  showToast('Backup downloaded!');
+}
+
+async function importBackup(ev) {
+  const file = ev.target.files?.[0];
+  if (!file) return;
+  try {
+    const data = JSON.parse(await file.text());
+    if (data.customPhones) {
+      for (const [k, v] of Object.entries(data.customPhones)) {
+        customPhones[k] = v;
+        await idbPut('customPhones', k, v);
+      }
+    }
+    if (data.userNotes) {
+      for (const [k, v] of Object.entries(data.userNotes)) {
+        userNotes[k] = v;
+        await idbPut('notes', k, v);
+      }
+    }
+    if (data.sidePhotos) {
+      for (const [k, v] of Object.entries(data.sidePhotos)) {
+        sidePhotos[k] = v;
+        await idbPut('photos', k, v);
+      }
+    }
+    rebuildPhonesList();
+    populateGuardPhoneSelect();
+    renderAll();
+    document.getElementById('backupModal').classList.add('hidden');
+    showToast('Backup restored!');
+  } catch {
+    showToast('Invalid backup file');
+  }
+  ev.target.value = '';
+}
+
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') {
+    ['detailModal', 'editorModal', 'backupModal'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el && !el.classList.contains('hidden')) {
+        el.classList.add('hidden');
+        if (id === 'detailModal') renderAll();
+      }
+    });
+  }
+});
+
+if ("serviceWorker" in navigator && location.protocol.startsWith("http")) { navigator.serviceWorker.register("./sw.js").catch(() => {}); }
+init();
+</script>
+</body>
+</html>
